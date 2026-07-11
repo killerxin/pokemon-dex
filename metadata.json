@@ -1,0 +1,6 @@
+{
+  "name": "添の宝可梦图鉴",
+  "description": "一个功能丰富、设计精美的全世代宝可梦（神奇宝贝）图鉴系统。包含横跨全9个世代、1025只宝可梦的完整图鉴数据查询、双星对比、战队组建分析、趣味‘我是谁’小游戏以及由大木博士AI领衔的战术实验室和原创宝可梦生成器。",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,9 @@
+node_modules/
+dist/
+*.log
+.env
+card_translation_cache.json
+pocket_cards_extra.json
+test_*.js
+test_*.json
+.vite/

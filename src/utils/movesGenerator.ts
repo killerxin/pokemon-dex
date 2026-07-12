@@ -9,7 +9,7 @@ export interface PokemonMove {
   name: string;
   nameEn: string;
   type: string;
-  category: 'Physical' | 'Special' | 'Status';
+  category: 'Physical' | 'Special' | 'Status' | '物理' | '特殊' | '变化';
   power: number | '-';
   accuracy: number | '-';
   pp: number;
@@ -452,9 +452,13 @@ export function generateMovesForPokemon(poke: Pokemon): {
     }
   });
 
+  const toZh = (m: PokemonMove): PokemonMove => ({
+    ...m,
+    category: m.category === 'Physical' ? '物理' : m.category === 'Special' ? '特殊' : m.category === 'Status' ? '变化' : m.category,
+  });
   return {
-    levelUp: levelUpMoves,
-    tutor: tutorMoves,
-    tmHm: tmHmMoves
+    levelUp: levelUpMoves.map(toZh),
+    tutor: tutorMoves.map(toZh),
+    tmHm: tmHmMoves.map(toZh)
   };
 }

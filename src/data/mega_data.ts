@@ -461,32 +461,6 @@ export const MEGA_DATA_MAP: { [pokemonId: number]: MegaEvolution[] } = {
       description: '四个大脑由于超进化能量而融合为一个极度冷静的超级智脑，智商超越人类。它能在一微秒内计算出无数种必胜的攻防策略。'
     }
   ],
-  380: [
-    {
-      id: 10062,
-      name: '超级拉帝亚斯',
-      nameEn: 'Mega Latias',
-      types: ['Dragon','Psychic'],
-      stats: {hp:80,attack:100,defense:120,spAtk:140,spDef:150,speed:120},
-      height: 1.8,
-      weight: 52,
-      ability: '漂浮 (Levitate)',
-      description: '身体被耀眼的紫色流线型外壳包裹，超级进化后其感应能力与极速飞行的敏捷度都有了超越物理常识的飞跃。'
-    }
-  ],
-  381: [
-    {
-      id: 10063,
-      name: '超级拉帝欧斯',
-      nameEn: 'Mega Latios',
-      types: ['Dragon','Psychic'],
-      stats: {hp:80,attack:130,defense:100,spAtk:160,spDef:120,speed:120},
-      height: 2.3,
-      weight: 70,
-      ability: '漂浮 (Levitate)',
-      description: '其流线型喷气机般的身体得到了终极进化。它能比任何超音速战机还要更迅速地撕裂长空，并用念力让大片海水冻结。'
-    }
-  ],
   384: [
     {
       id: 10079,
@@ -1099,5 +1073,239 @@ export const MEGA_DATA_MAP: { [pokemonId: number]: MegaEvolution[] } = {
       ability: '压迫感 (Pressure)',
       description: '超级进化形态的超级戟脊龙。注入了庞大的超进化能量，使其各项能力都得到了前所未有的突破，展现出极其华丽和强大的战斗姿态。'
     }
-  ]
+  ],
+  15: [
+    {
+      id: 10090,
+      name: '超级大针蜂',
+      nameEn: 'Mega Beedrill',
+      types: ['Bug','Poison'],
+      stats: {hp:65,attack:150,defense:40,spAtk:15,spDef:80,speed:145},
+      height: 1.4,
+      weight: 40.5,
+      ability: '适应力 (Adaptability)',
+      description: '超级大针蜂的力量。'
+    },
+  ],
+  18: [
+    {
+      id: 10073,
+      name: '超级大比鸟',
+      nameEn: 'Mega Pidgeot',
+      types: ['Normal','Flying'],
+      stats: {hp:83,attack:80,defense:80,spAtk:135,spDef:80,speed:121},
+      height: 2.2,
+      weight: 50.5,
+      ability: '无防守 (No Guard)',
+      description: '超级大比鸟的力量。'
+    },
+  ],
+  65: [
+    {
+      id: 10037,
+      name: '超级胡地',
+      nameEn: 'Mega Alakazam',
+      types: ['Psychic'],
+      stats: {hp:55,attack:50,defense:65,spAtk:175,spDef:105,speed:150},
+      height: 1.2,
+      weight: 48.0,
+      ability: '复制 (Trace)',
+      description: '超级胡地的力量。'
+    },
+  ],
+  80: [
+    {
+      id: 10071,
+      name: '超级呆河马',
+      nameEn: 'Mega Slowbro',
+      types: ['Water','Psychic'],
+      stats: {hp:95,attack:75,defense:180,spAtk:130,spDef:80,speed:30},
+      height: 2.0,
+      weight: 120.0,
+      ability: '硬壳盔甲 (Shell Armor)',
+      description: '超级呆河马的力量。'
+    },
+  ],
+  115: [
+    {
+      id: 10039,
+      name: '超级袋兽',
+      nameEn: 'Mega Kangaskhan',
+      types: ['Normal'],
+      stats: {hp:105,attack:125,defense:100,spAtk:60,spDef:100,speed:100},
+      height: 2.2,
+      weight: 100.0,
+      ability: '亲子爱 (Parental Bond)',
+      description: '超级袋兽的力量。'
+    },
+  ],
+  127: [
+    {
+      id: 10047,
+      name: '超级凯罗斯',
+      nameEn: 'Mega Heracross',
+      types: ['Bug','Fighting'],
+      stats: {hp:80,attack:185,defense:115,spAtk:40,spDef:105,speed:75},
+      height: 1.7,
+      weight: 62.5,
+      ability: '飞行皮肤 (Aerilate)',
+      description: '超级凯罗斯的力量。'
+    },
+  ],
+  208: [
+    {
+      id: 10072,
+      name: '超级大钢蛇',
+      nameEn: 'Mega Steelix',
+      types: ['Steel','Ground'],
+      stats: {hp:75,attack:125,defense:230,spAtk:55,spDef:95,speed:30},
+      height: 10.5,
+      weight: 740.0,
+      ability: '沙之力 (Sand Force)',
+      description: '超级大钢蛇的力量。'
+    },
+  ],
+  229: [
+    {
+      id: 10073,
+      name: '超级黑鲁加',
+      nameEn: 'Mega Pidgeot',
+      types: ['Normal','Flying'],
+      stats: {hp:83,attack:80,defense:80,spAtk:135,spDef:80,speed:121},
+      height: 2.2,
+      weight: 50.5,
+      ability: '太阳之力 (Solar Power)',
+      description: '超级黑鲁加的力量。'
+    },
+  ],
+  308: [
+    {
+      id: 10076,
+      name: '超级恰雷姆',
+      nameEn: 'Mega Metagross',
+      types: ['Steel','Psychic'],
+      stats: {hp:80,attack:145,defense:150,spAtk:105,spDef:110,speed:110},
+      height: 2.5,
+      weight: 942.9,
+      ability: '瑜伽之力 (Pure Power)',
+      description: '超级恰雷姆的力量。'
+    },
+  ],
+  310: [
+    {
+      id: 10055,
+      name: '超级雷电兽',
+      nameEn: 'Mega Manectric',
+      types: ['Electric'],
+      stats: {hp:70,attack:75,defense:80,spAtk:135,spDef:80,speed:135},
+      height: 1.8,
+      weight: 44.0,
+      ability: '电气制造者 (Electric Surge)',
+      description: '超级雷电兽的力量。'
+    },
+  ],
+  319: [
+    {
+      id: 10070,
+      name: '超级巨牙鲨',
+      nameEn: 'Mega Sharpedo',
+      types: ['Water','Dark'],
+      stats: {hp:70,attack:140,defense:70,spAtk:110,spDef:65,speed:105},
+      height: 2.5,
+      weight: 130.3,
+      ability: '加速 (Speed Boost)',
+      description: '超级巨牙鲨的力量。'
+    },
+  ],
+  323: [
+    {
+      id: 10087,
+      name: '超级喷火驼',
+      nameEn: 'Mega Camerupt',
+      types: ['Fire','Ground'],
+      stats: {hp:70,attack:120,defense:100,spAtk:145,spDef:105,speed:20},
+      height: 2.5,
+      weight: 320.5,
+      ability: '终结之地 (Desolate Land)',
+      description: '超级喷火驼的力量。'
+    },
+  ],
+  334: [
+    {
+      id: 10080,
+      name: '超级七夕青鸟',
+      nameEn: 'Mega Pikachu rock star',
+      types: ['Electric'],
+      stats: {hp:35,attack:55,defense:40,spAtk:50,spDef:50,speed:90},
+      height: 0.4,
+      weight: 6.0,
+      ability: '妖精皮肤 (Pixilate)',
+      description: '超级七夕青鸟的力量。'
+    },
+  ],
+  354: [
+    {
+      id: 10056,
+      name: '超级诅咒娃娃',
+      nameEn: 'Mega Banette',
+      types: ['Ghost'],
+      stats: {hp:64,attack:165,defense:75,spAtk:93,spDef:83,speed:75},
+      height: 1.2,
+      weight: 13.0,
+      ability: '恶作剧之心 (Prankster)',
+      description: '超级诅咒娃娃的力量。'
+    },
+  ],
+  428: [
+    {
+      id: 10088,
+      name: '超级长耳兔',
+      nameEn: 'Mega Lopunny',
+      types: ['Normal','Fighting'],
+      stats: {hp:65,attack:136,defense:94,spAtk:54,spDef:96,speed:135},
+      height: 1.3,
+      weight: 28.3,
+      ability: '胆量 (Scrappy)',
+      description: '超级长耳兔的力量。'
+    },
+  ],
+  460: [
+    {
+      id: 10060,
+      name: '超级暴雪王',
+      nameEn: 'Mega Abomasnow',
+      types: ['Grass','Ice'],
+      stats: {hp:90,attack:132,defense:105,spAtk:132,spDef:105,speed:30},
+      height: 2.7,
+      weight: 185.0,
+      ability: '降雪 (Snow Warning)',
+      description: '超级暴雪王的力量。'
+    },
+  ],
+  475: [
+    {
+      id: 10068,
+      name: '超级艾路雷朵',
+      nameEn: 'Mega Gallade',
+      types: ['Psychic','Fighting'],
+      stats: {hp:68,attack:165,defense:95,spAtk:65,spDef:115,speed:110},
+      height: 1.6,
+      weight: 56.4,
+      ability: '正义之心 (Justified)',
+      description: '超级艾路雷朵的力量。'
+    },
+  ],
+  531: [
+    {
+      id: 10069,
+      name: '超级差不多娃娃',
+      nameEn: 'Mega Audino',
+      types: ['Normal','Fairy'],
+      stats: {hp:103,attack:60,defense:126,spAtk:80,spDef:126,speed:50},
+      height: 1.5,
+      weight: 32.0,
+      ability: '治愈之心 (Heal Heart)',
+      description: '超级差不多娃娃的力量。'
+    },
+  ],
 };

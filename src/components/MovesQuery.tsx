@@ -99,14 +99,15 @@ export function MovesQuery({ customPokemons = [], onSelectPokemon, pokemon }: Mo
       const key = (m.nameEn || '').toLowerCase().replace(/\s+/g, '-');
       const dict: PokemonMove | undefined = MOVE_BY_EN[key];
       if (dict) {
-        return { ...dict, level: withLevel ? m.level : dict.level };
+        const catZh = dict.category === 'Physical' ? '物理' : dict.category === 'Special' ? '特殊' : dict.category === 'Status' ? '变化' : dict.category;
+        return { ...dict, category: catZh, level: withLevel ? m.level : dict.level };
       }
       needAttr.add(m.nameEn);
       return {
         name: MOVE_ZH[key] || m.nameEn,
         nameEn: m.nameEn,
         type: 'Normal',
-        category: 'Status',
+        category: '变化',
         power: '-',
         accuracy: '-',
         pp: 0,
@@ -143,7 +144,7 @@ export function MovesQuery({ customPokemons = [], onSelectPokemon, pokemon }: Mo
             const n = uniq[i];
             const baseType = (d.type?.name || 'normal').charAt(0).toUpperCase() + (d.type?.name || 'normal').slice(1);
             const cat = d.damage_class?.name;
-            const category = cat === 'physical' ? 'Physical' : cat === 'special' ? 'Special' : 'Status';
+            const category = cat === 'physical' ? '物理' : cat === 'special' ? '特殊' : '变化';
             const apply = (arr: PokemonMove[]) =>
               arr.forEach((x) => {
                 if (x.nameEn === n) {
@@ -195,42 +196,6 @@ export function MovesQuery({ customPokemons = [], onSelectPokemon, pokemon }: Mo
     setSuggestions(filtered);
   }, [searchQuery]);
 
-  // Trigger Professor Oak AI Deep Query
-  const handleAIDeepQuery = async () => {
-    setIsLoading(true);
-    setApiError(null);
-    try {
-      const response = await fetch('/api/pokemon-moves', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          name: selectedPoke.name,
-          id: selectedPoke.id,
-          types: selectedPoke.types,
-        }),
-      });
-
-      if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.error || '大木博士的研究所服务器有点拥挤，请稍后再试！');
-      }
-
-      const result = await response.json();
-      if (result && result.levelUp) {
-        setMovesData(result);
-        setMovesSource('ai');
-      } else {
-        throw new Error('返回的招式数据结构不完整。');
-      }
-    } catch (err: any) {
-      console.error(err);
-      setApiError(err.message || '大木博士的 AI 配招服务暂不可用，当前展示的是 PokeAPI 官方真实招式数据。');
-      // Keep the already-loaded real (PokeAPI) data; do NOT fall back to simulated moves
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
   const handleSelectPoke = (poke: Pokemon) => {
     setSelectedPoke(poke);
     setSearchQuery('');
@@ -257,7 +222,7 @@ export function MovesQuery({ customPokemons = [], onSelectPokemon, pokemon }: Mo
         <div className="bg-white dark:bg-slate-900 rounded-3xl border border-gray-100 dark:border-slate-800 p-6 shadow-xs">
           <h2 className="text-lg font-black text-slate-800 dark:text-slate-100 mb-2 flex items-center gap-2">
             <BookOpen size={18} className="text-indigo-600 dark:text-indigo-400" />
-            大木博士的技能学术查询
+            技能学术查询
           </h2>
           <p className="text-xs text-gray-500 dark:text-slate-400 mb-4">
             允许通过输入宝可梦的中文名、英文名、或全国图鉴 ID（如 #25 皮卡丘 / Pikachu）进行精准配招与招式检索。
@@ -340,41 +305,6 @@ export function MovesQuery({ customPokemons = [], onSelectPokemon, pokemon }: Mo
       {pokemon ? (
         /* Focused layout for details page embedding */
         <div className="flex flex-col space-y-4">
-          {/* AI Advisor Banner inside details tab */}
-          <div className="bg-gradient-to-r from-indigo-950 to-slate-900 rounded-2xl p-4 text-white shadow-xs relative overflow-hidden border border-indigo-900/30">
-            <div className="absolute right-0 bottom-0 w-24 h-24 bg-indigo-500/10 rounded-full blur-xl -mr-6 -mb-6 pointer-events-none" />
-            <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4">
-              <div className="space-y-1">
-                <div className="flex items-center gap-1.5">
-                  <Sparkles className="text-yellow-400 animate-pulse" size={14} />
-                  <span className="text-[10px] font-black tracking-wider uppercase text-indigo-200">
-                    大木博士 AI 实验室
-                  </span>
-                </div>
-                <p className="text-[11px] leading-relaxed text-indigo-100 max-w-xl">
-                  当前展示 PokeAPI 官方真实招式数据（非模拟）。点击「大木AI战术配招」可由大木博士 AI 为您定制战术配招建议（需配置 Gemini 密钥）。
-                </p>
-              </div>
-              <button
-                onClick={handleAIDeepQuery}
-                disabled={isLoading}
-                className="shrink-0 flex items-center justify-center gap-1.5 py-2 px-3.5 bg-gradient-to-r from-indigo-500 to-purple-600 hover:from-indigo-600 hover:to-purple-700 text-white font-black text-[11px] rounded-xl shadow-md shadow-indigo-600/15 active:scale-98 disabled:opacity-50 transition-all cursor-pointer"
-              >
-                {isLoading ? (
-                  <>
-                    <RefreshCw className="animate-spin" size={12} />
-                    <span>学术推导中...</span>
-                  </>
-                ) : (
-                  <>
-                    <Sparkles size={12} className="text-yellow-300" />
-                    <span>大木AI学术研究</span>
-                  </>
-                )}
-              </button>
-            </div>
-          </div>
-
           {/* Sub Navigation Tabs and Moves List */}
           <div className="flex flex-col space-y-3">
             <div className="bg-white dark:bg-slate-900/80 rounded-2xl border border-gray-100 dark:border-slate-800/60 p-1.5 shadow-3xs flex justify-between items-center flex-wrap gap-2">
@@ -404,7 +334,7 @@ export function MovesQuery({ customPokemons = [], onSelectPokemon, pokemon }: Mo
                   : 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-100 dark:border-emerald-900/50'
               }`}>
                 <span className={`w-1 h-1 rounded-full ${movesSource === 'ai' ? 'bg-indigo-500' : 'bg-emerald-500'}`} />
-                数据来源: {movesSource === 'ai' ? '大木AI深度数据' : movesSource === 'real' ? 'PokeAPI 官方真实数据' : '图鉴基准离线推导'}
+                数据来源: {movesSource === 'real' ? 'PokeAPI 官方真实数据' : '图鉴基准离线推导'}
               </span>
             </div>
 
@@ -468,9 +398,9 @@ export function MovesQuery({ customPokemons = [], onSelectPokemon, pokemon }: Mo
                             {/* Category */}
                             <td className="px-4 py-3 text-center">
                               <span className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[8px] font-bold ${
-                                move.category === '物理' || move.category === 'Physical'
+                                move.category === '物理'
                                   ? 'bg-orange-50 dark:bg-orange-950/30 text-orange-700 dark:text-orange-400 border border-orange-100 dark:border-orange-900/30'
-                                  : move.category === '特殊' || move.category === 'Special'
+                                  : move.category === '特殊'
                                   ? 'bg-blue-50 dark:bg-blue-950/30 text-blue-700 dark:text-blue-400 border border-blue-100 dark:border-blue-900/30'
                                   : 'bg-slate-50 dark:bg-slate-900 text-slate-600 dark:text-slate-400 border border-slate-100 dark:border-slate-800'
                               }`}>
@@ -582,40 +512,6 @@ export function MovesQuery({ customPokemons = [], onSelectPokemon, pokemon }: Mo
               </div>
             </div>
 
-            {/* AI Advisor Card */}
-            <div className="bg-gradient-to-br from-indigo-900 to-slate-900 rounded-3xl p-5 text-white shadow-md relative overflow-hidden">
-              <div className="absolute right-0 bottom-0 w-32 h-32 bg-indigo-500/10 rounded-full blur-2xl -mr-10 -mb-10 pointer-events-none" />
-              
-              <div className="relative z-10 space-y-3">
-                <div className="flex items-center gap-2">
-                  <Sparkles className="text-yellow-400 animate-pulse" size={16} />
-                  <span className="text-xs font-black tracking-wider uppercase text-indigo-200">
-                    大木博士 AI 实验室
-                  </span>
-                </div>
-                <p className="text-[11px] leading-relaxed text-indigo-100">
-                  当前展示 PokeAPI 官方真实招式数据（非模拟）。点击下方「大木AI战术配招」可由大木博士 AI 为您定制战术配招建议（需配置 Gemini 密钥）。
-                </p>
-
-                <button
-                  onClick={handleAIDeepQuery}
-                  disabled={isLoading}
-                  className="w-full mt-2 flex items-center justify-center gap-1.5 py-3 px-4 bg-gradient-to-r from-indigo-500 to-purple-600 hover:from-indigo-600 hover:to-purple-700 text-white font-black text-xs rounded-xl shadow-lg shadow-indigo-600/20 active:scale-98 disabled:opacity-50 transition-all cursor-pointer"
-                >
-                  {isLoading ? (
-                    <>
-                      <RefreshCw className="animate-spin" size={14} />
-                      <span>学术推导中...</span>
-                    </>
-                  ) : (
-                    <>
-                      <Sparkles size={14} className="text-yellow-300" />
-                      <span>大木深度学术研究</span>
-                    </>
-                  )}
-                </button>
-              </div>
-            </div>
           </div>
 
           {/* Right Side: Moves List Category */}
@@ -649,7 +545,7 @@ export function MovesQuery({ customPokemons = [], onSelectPokemon, pokemon }: Mo
                   : 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-100 dark:border-emerald-900/50'
               }`}>
                 <span className={`w-1.5 h-1.5 rounded-full ${movesSource === 'ai' ? 'bg-indigo-500' : 'bg-emerald-500'}`} />
-                数据来源: {movesSource === 'ai' ? '大木AI深度数据' : movesSource === 'real' ? 'PokeAPI 官方真实数据' : '图鉴基准离线推导'}
+                数据来源: {movesSource === 'real' ? 'PokeAPI 官方真实数据' : '图鉴基准离线推导'}
               </span>
             </div>
 
@@ -714,9 +610,9 @@ export function MovesQuery({ customPokemons = [], onSelectPokemon, pokemon }: Mo
                             {/* Category */}
                             <td className="px-5 py-4 text-center">
                               <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-bold ${
-                                move.category === '物理' || move.category === 'Physical'
+                                move.category === '物理'
                                   ? 'bg-orange-50 dark:bg-orange-950/30 text-orange-700 dark:text-orange-400 border border-orange-100 dark:border-orange-900/30'
-                                  : move.category === '特殊' || move.category === 'Special'
+                                  : move.category === '特殊'
                                   ? 'bg-blue-50 dark:bg-blue-950/30 text-blue-700 dark:text-blue-400 border border-blue-100 dark:border-blue-900/30'
                                   : 'bg-slate-50 dark:bg-slate-900 text-slate-600 dark:text-slate-400 border border-slate-100 dark:border-slate-800'
                               }`}>

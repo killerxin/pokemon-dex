@@ -6,8 +6,9 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { X, Sparkles, Scale, Ruler, Zap, BookOpen, Layers, Loader2 } from 'lucide-react';
-import { Pokemon } from '../types/pokemon';
+import { Pokemon, FormVariant } from '../types/pokemon';
 import { POKEMON_LIST, TYPE_MAP, TYPE_STYLES, getTypeWeaknesses } from '../data/pokemon';
+import { EVOLUTION_TREE } from '../data/evolutionDetails';
 import { PTCGCard } from './PTCGCard';
 import { MovesQuery } from './MovesQuery';
 import { getPokemonImageUrl } from '../utils/pokemonImage';
@@ -19,10 +20,11 @@ import { PokemonFusionImage } from './PokemonFusionImage';
 interface PokemonDetailProps {
   pokemon: Pokemon;
   onClose: () => void;
-  onSelectPokemon: (pokemon: Pokemon) => void;
+  onSelectPokemon: (pokemon: Pokemon, formSlug?: string) => void;
   team: Pokemon[];
   onAddToTeam: (pokemon: Pokemon) => void;
   onRemoveFromTeam: (pokemonId: number) => void;
+  initialFormSlug?: string;
 }
 
 export const PokemonDetail: React.FC<PokemonDetailProps> = ({
@@ -31,12 +33,59 @@ export const PokemonDetail: React.FC<PokemonDetailProps> = ({
   onSelectPokemon,
   team,
   onAddToTeam,
-  onRemoveFromTeam
+  onRemoveFromTeam,
+  initialFormSlug,
 }) => {
+  // Form label resolver: use Chinese label when available, map English names to Chinese
+  const FORM_ZH: Record<string, string> = {
+    'Unbound': '解放', 'Attack': '攻击', 'Defense': '防御', 'Speed': '速度',
+    'Hero': '全能形态', 'Palafin': '平凡形态',
+    'Ash': '小智版', 'Blade': '刀剑', 'Shield': '盾牌',
+    'Black': '暗黑', 'White': '纯白', 'Dawn': '拂晓', 'Dusk': '黄昏',
+    'Origin': '起源', 'Primal': '原始', 'Ultra': '究极',
+    'Complete': '完全体', '10': '10%', '50': '50%',
+    'Sunny': '晴天', 'Rainy': '雨天', 'Snowy': '雪天',
+    'Fan': '风扇', 'Frost': '结冰', 'Heat': '加热', 'Mow': '割草', 'Wash': '清洗',
+    'Sky': '天空', 'Land': '陆地', 'Sea': '海洋',
+    'Zen': '达摩', 'Therian': '化身', 'Resolute': '觉悟',
+    'School': '鱼群', 'Solo': '单独', 'Large': '大',
+    'Pirouette': '起舞', 'Midnight': '午夜', 'Midday': '正午',
+    'Gulping': '大口吞', 'Gorging': '狼吞虎咽',
+    'Battle Bond': '牵绊变身', 'Own Tempo': '我行我素',
+    'Starter': '初始', 'Sprinting': '冲刺', 'Swimming': '游泳', 'Gliding': '滑翔',
+    'Aquatic': '水生', 'Drive': '驱动', 'Glide': '滑翔', 'Low Power': '低电量',
+    'Rapid Strike': '一击', 'Single Strike': '连击',
+    'Eternamax': '无极巨化', 'Eternal': '永恒之花',
+    'Busted': '现形', 'Disguised': '画皮',
+    'Noice': '三节', 'Three Segment': '三截', 'Stretchy': '伸长',
+    'Hangry': '空腹', 'Pom Pom': '花舞', 'Sensu': '舞女',
+    'Pau': '放松', 'Hula': '草裙',
+    'Family Of Three': '三只家庭',
+    'Cornerstone Mask': '础石面具', 'Wellspring Mask': '水井面具', 'Hearthflame Mask': '火灶面具',
+    'Bloodmoon': '血月', 'Terastal': '太晶',
+    'Blue Striped': '蓝条纹', 'White Striped': '白条纹',
+    'Blue Plumage': '蓝羽', 'White Plumage': '白羽', 'Yellow Plumage': '黄羽',
+    'Droopy': '下垂',
+    'Low Key': '低调', 'High Key': '高调',
+    'Sandy': '沙地', 'Trash': '垃圾',
+    'Dada': '爸', 'Original': '原色', 'O Totem': 'O守护神',
+    'Totem': '霸主', 'Totem Busted': '霸主现形',
+    'Yellow': '黄色', 'Green': '绿色', 'Blue': '蓝色', 'Indigo': '靛蓝', 'Violet': '紫罗兰',
+    'Orange': '橙色', 'Red': '红色',
+    'Yellow Meteor': '黄色流星', 'Green Meteor': '绿色流星', 'Blue Meteor': '蓝色流星',
+    'Indigo Meteor': '靛蓝流星', 'Violet Meteor': '紫罗兰流星', 'Orange Meteor': '橙色流星', 'Red Meteor': '红色流星',
+    'Female': '雌性', 'Male': '雄性',
+  };
+  const getFormLabel = (form: FormVariant): string => {
+    if (/[\u4e00-\u9fff]/.test(form.formLabelZh)) return form.formLabelZh;
+    if (form.formType === 'gmax') return 'G-MAX';
+    const base = form.nameEn.replace(/\s*\(.*?\)\s*/g, '').replace(/^(Koraidon|Miraidon|Rotom|Deoxys|Aegislash|Zygarde|Necrozma|Kyurem|Greninja|Minior|Ursaluna|Ogerpon|Zacian|Zamazenta|Eternatus|Calyrex|Urshifu|Toxtricity|Indeedee|Meowstic|Basculin|Squawkabilly|Maushold|Tatsugiri|Basculegion|Oinkologne)\s*/i, '');
+    return FORM_ZH[base] || FORM_ZH[form.formLabelZh] || form.formLabelZh;
+  };
   const [currentMegaIndex, setCurrentMegaIndex] = useState<number | null>(null);
   const [currentFormIndex, setCurrentFormIndex] = useState<number | null>(null);
   const [isShiny, setIsShiny] = useState(false);
-  const [activeTab, setActiveTab] = useState<'info' | 'moves' | 'ptcg'>('info');
+  const [activeTab, setActiveTab] = useState<'info' | 'evolution' | 'moves' | 'ptcg'>('info');
   const [realDetails, setRealDetails] = useState<Pokemon | null>(null);
   const [loadingRealDetails, setLoadingRealDetails] = useState(false);
 
@@ -46,6 +95,7 @@ export const PokemonDetail: React.FC<PokemonDetailProps> = ({
   const [selectedAbility, setSelectedAbility] = useState<string | null>(null);
   const [abilityExplanation, setAbilityExplanation] = useState<string | null>(null);
   const [loadingExplanation, setLoadingExplanation] = useState(false);
+  const [showAllAbilities, setShowAllAbilities] = useState(false);
 
   const handleAbilityClick = (slug?: string) => {
     if (!slug) return;
@@ -54,6 +104,17 @@ export const PokemonDetail: React.FC<PokemonDetailProps> = ({
     setSelectedAbility(slug);
     setAbilityExplanation(ABILITY_DESC[slug] || '暂无该特性的官方中文解释。');
     setLoadingExplanation(false);
+  };
+
+  const handleAllAbilities = () => {
+    setShowAllAbilities(true);
+    setSelectedAbility(null);
+    setAbilityExplanation(null);
+    setLoadingExplanation(false);
+  };
+
+  const closeAllAbilities = () => {
+    setShowAllAbilities(false);
   };
 
   React.useEffect(() => {
@@ -116,6 +177,14 @@ export const PokemonDetail: React.FC<PokemonDetailProps> = ({
       isMounted = false;
     };
   }, [pokemon.id, isCustom]);
+
+  // Handle initialFormSlug — set form index on first mount when navigating from evolution chain
+  React.useEffect(() => {
+    if (initialFormSlug && basePokemon.forms) {
+      const idx = basePokemon.forms.findIndex((f: any) => f.slug === initialFormSlug);
+      if (idx >= 0) { setCurrentFormIndex(idx); setCurrentMegaIndex(null); }
+    }
+  }, [initialFormSlug]);
 
   // NOTE: description is intentionally NOT taken from `realDetails`. The local
   // POKEMON_LIST already carries an authoritative description (hand-curated zh for
@@ -206,7 +275,7 @@ export const PokemonDetail: React.FC<PokemonDetailProps> = ({
   const formShinyUrl = activeForm ? activeForm.shinyImageUrl : null;
 
   // Heading / alt-text name reflects the active form label when one is selected.
-  const headingName = activeForm ? `${name} · ${activeForm.formLabelZh}` : name;
+  const headingName = activeForm ? name : name;
 
   // Calculate stats percentage for bar displays (Max 250 based on Chansey HP)
   const maxStat = 180;
@@ -374,9 +443,40 @@ export const PokemonDetail: React.FC<PokemonDetailProps> = ({
 
             {/* Profile Footer */}
             <div className="w-full text-center z-10 mt-auto">
-              <h2 className="text-lg md:text-3xl font-extrabold tracking-wide mb-0.5 drop-shadow-sm">
-                {headingName}
-              </h2>
+              <div className="inline-block relative">
+                <div className="flex items-center justify-center gap-2">
+                  <h2 className="text-lg md:text-3xl font-extrabold tracking-wide mb-0.5 drop-shadow-sm">
+                    {headingName}
+                  </h2>
+                  {activeForm && !activeForm.formLabelZh.match(/[\u4e00-\u9fff]/) ? null : activeForm && (
+                    <span className="text-[9px] font-bold px-2 py-0.5 rounded-md bg-teal-500/15 text-teal-700 border border-teal-500/30 whitespace-nowrap">
+                      {(() => {
+                        const l = activeForm.formLabelZh;
+                        const isTotem = activeForm.slug && activeForm.slug.includes('totem');
+                        return isTotem ? `${l}·霸主` : l;
+                      })()}
+                    </span>
+                  )}
+                </div>
+                {!isCustom && (
+                  <button
+                    onClick={() => {
+                      let cryId = pokemon.id;
+                      if (activeMega) cryId = activeMega.id;
+                      else if (activeForm) {
+                        const m = activeForm.imageUrl.match(/(\d+)\.png$/);
+                        if (m) cryId = parseInt(m[1]);
+                      }
+                      const a = new Audio(`https://raw.githubusercontent.com/PokeAPI/cries/main/cries/pokemon/latest/${cryId}.ogg`);
+                      a.volume = 0.4; a.play().catch(() => {});
+                    }}
+                    className="absolute -right-7 top-1/2 -translate-y-1/2 inline-flex items-center justify-center active:scale-90 transition-all cursor-pointer"
+                    title="播放宝可梦叫声"
+                  >
+                    <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" className="opacity-35 hover:opacity-65"><path d="M3 10v4c0 .55.45 1 1 1h3l3.29 3.29c.63.63 1.71.18 1.71-.71V6.41c0-.89-1.08-1.34-1.71-.71L7 9H4c-.55 0-1 .45-1 1zm13.5 2A4.5 4.5 0 0014 8.5v7a4.47 4.47 0 002.5-3.5zm2.5 0A7.5 7.5 0 0017 5.71v1.05a6.38 6.38 0 012 4.74 6.38 6.38 0 01-2 4.74v1.05A7.5 7.5 0 0019 12z"/></svg>
+                  </button>
+                )}
+              </div>
               <p className="font-mono text-[10px] md:text-sm text-current/80 tracking-wider font-semibold mb-1 md:mb-2">
                 {nameEn}
               </p>
@@ -401,7 +501,7 @@ export const PokemonDetail: React.FC<PokemonDetailProps> = ({
                       ? 'bg-fuchsia-500/15 text-fuchsia-700 border border-fuchsia-500/30'
                       : 'bg-fuchsia-500/45 text-white border border-fuchsia-400/20'
                   }`}>
-                    可超极巨化
+                    G-MAX
                   </span>
                 )}
               </div>
@@ -422,38 +522,31 @@ export const PokemonDetail: React.FC<PokemonDetailProps> = ({
                 })}
               </div>
 
-              {/* Mega Evolution Switcher */}
-              {pokemon.megaEvolutions && pokemon.megaEvolutions.length > 0 && (
+              {/* Unified Forms Switcher — MEGA + Regional + G-MAX */}
+              {(pokemon.megaEvolutions && pokemon.megaEvolutions.length > 0) || (pokemon.id !== 718 && pokemon.forms && pokemon.forms.length > 0) ? (
                 <div className={`mt-1.5 md:mt-4 p-1 rounded-xl w-full max-w-[340px] mx-auto flex flex-wrap gap-1 z-10 shadow-inner justify-center ${
                   isLightBg
                     ? 'bg-neutral-800/10 border border-neutral-700/10'
                     : 'bg-black/25 border border-white/10'
                 }`}>
                   {pokemon.id === 718 ? (
-                    // Specialized order for Zygarde from smallest to largest: Cell (idx 0), Core (idx 1), 10% (idx 2), 50% (null), Complete (idx 3)
                     (() => {
                       const zygardeOrder = [
-                        { index: 0, label: '细胞' },
-                        { index: 1, label: '核心' },
-                        { index: 2, label: '10%形态' },
-                        { index: null, label: '50%形态' },
-                        { index: 3, label: '完全体形态' },
-                        { index: 4, label: 'MEGA形态' },
+                        { index: 0, label: '细胞' }, { index: 1, label: '核心' },
+                        { index: 2, label: '10%形态' }, { index: null, label: '50%形态' },
+                        { index: 3, label: '完全体形态' }, { index: 4, label: 'MEGA形态' },
                       ];
                       return zygardeOrder.map((form) => {
                         const isActive = currentMegaIndex === form.index;
                         return (
-                          <button
-                            key={form.label}
+                          <button key={form.label}
                             onClick={() => { setCurrentFormIndex(null); setCurrentMegaIndex(form.index); }}
                             className={`flex-1 min-w-[70px] py-1 px-1.5 rounded-lg text-[11px] md:text-xs font-bold transition-all cursor-pointer text-center ${
                               isActive
                                 ? 'bg-gradient-to-r from-amber-400 to-orange-500 text-white shadow-xs font-extrabold'
                                 : (isLightBg ? 'text-neutral-600 hover:text-neutral-800 hover:bg-neutral-800/10' : 'text-white/70 hover:text-white hover:bg-white/5')
                             }`}
-                          >
-                            {form.label}
-                          </button>
+                          >{form.label}</button>
                         );
                       });
                     })()
@@ -462,16 +555,13 @@ export const PokemonDetail: React.FC<PokemonDetailProps> = ({
                       <button
                         onClick={() => { setCurrentFormIndex(null); setCurrentMegaIndex(null); }}
                         className={`flex-1 min-w-[70px] py-1 px-1.5 rounded-lg text-[11px] md:text-xs font-bold transition-all cursor-pointer text-center ${
-                          currentMegaIndex === null
+                          currentMegaIndex === null && currentFormIndex === null
                             ? (isLightBg ? 'bg-neutral-800 text-white shadow-xs font-extrabold' : 'bg-white text-gray-950 shadow-xs font-extrabold')
                             : (isLightBg ? 'text-neutral-600 hover:text-neutral-800 hover:bg-neutral-800/10' : 'text-white/70 hover:text-white hover:bg-white/5')
                         }`}
-                      >
-                        普通形态
-                      </button>
-                      {pokemon.megaEvolutions.map((mega, idx) => (
-                        <button
-                          key={mega.id}
+                      >普通形态</button>
+                      {pokemon.megaEvolutions && pokemon.megaEvolutions.map((mega, idx) => (
+                        <button key={mega.id}
                           onClick={() => { setCurrentFormIndex(null); setCurrentMegaIndex(idx); }}
                           className={`flex-1 min-w-[70px] py-1 px-1.5 rounded-lg text-[11px] md:text-xs font-bold transition-all cursor-pointer text-center ${
                             currentMegaIndex === idx
@@ -480,52 +570,29 @@ export const PokemonDetail: React.FC<PokemonDetailProps> = ({
                           }`}
                         >
                           {(() => {
-                            const nameUpper = mega.nameEn.toUpperCase();
-                            if (nameUpper.endsWith(' Z')) return 'MEGA Z';
-                            if (nameUpper.endsWith(' Y')) return 'MEGA Y';
-                            if (nameUpper.endsWith(' X')) return 'MEGA X';
-                            if (mega.name.includes('原始') || nameUpper.includes('ORIGINAL')) return '原始形态';
+                            const n = mega.nameEn.toUpperCase();
+                            if (n.endsWith(' Z')) return 'MEGA Z';
+                            if (n.endsWith(' Y')) return 'MEGA Y';
+                            if (n.endsWith(' X')) return 'MEGA X';
+                            if (mega.name.includes('原始') || n.includes('ORIGINAL')) return '原始形态';
                             return 'MEGA';
                           })()}
                         </button>
                       ))}
+                      {pokemon.forms && pokemon.forms.map((form, idx) => (
+                        <button key={form.slug}
+                          onClick={() => { setCurrentMegaIndex(null); setCurrentFormIndex(idx); }}
+                          className={`flex-1 min-w-[70px] py-1 px-1.5 rounded-lg text-[11px] md:text-xs font-bold transition-all cursor-pointer text-center ${
+                            currentFormIndex === idx
+                              ? (isLightBg ? 'bg-teal-600 text-white shadow-xs font-extrabold' : 'bg-teal-500 text-white shadow-xs font-extrabold')
+                              : (isLightBg ? 'text-neutral-600 hover:text-neutral-800 hover:bg-neutral-800/10' : 'text-white/70 hover:text-white hover:bg-white/5')
+                          }`}
+                        >{form.formType === 'gmax' ? 'G-MAX' : getFormLabel(form)}</button>
+                      ))}
                     </>
                   )}
                 </div>
-              )}
-
-              {/* Alternate Forms Switcher (regional / Gigantamax / other) */}
-              {pokemon.id !== 718 && pokemon.forms && pokemon.forms.length > 0 && (
-                <div className={`mt-1.5 md:mt-3 p-1 rounded-xl w-full max-w-[340px] mx-auto flex flex-wrap gap-1 z-10 shadow-inner justify-center ${
-                  isLightBg
-                    ? 'bg-neutral-800/10 border border-neutral-700/10'
-                    : 'bg-black/25 border border-white/10'
-                }`}>
-                  <button
-                    onClick={() => { setCurrentMegaIndex(null); setCurrentFormIndex(null); }}
-                    className={`flex-1 min-w-[70px] py-1 px-1.5 rounded-lg text-[11px] md:text-xs font-bold transition-all cursor-pointer text-center ${
-                      currentFormIndex === null
-                        ? (isLightBg ? 'bg-teal-600 text-white shadow-xs font-extrabold' : 'bg-teal-500 text-white shadow-xs font-extrabold')
-                        : (isLightBg ? 'text-neutral-600 hover:text-neutral-800 hover:bg-neutral-800/10' : 'text-white/70 hover:text-white hover:bg-white/5')
-                    }`}
-                  >
-                    基础形态
-                  </button>
-                  {pokemon.forms.map((form, idx) => (
-                    <button
-                      key={form.slug}
-                      onClick={() => { setCurrentMegaIndex(null); setCurrentFormIndex(idx); }}
-                      className={`flex-1 min-w-[70px] py-1 px-1.5 rounded-lg text-[11px] md:text-xs font-bold transition-all cursor-pointer text-center ${
-                        currentFormIndex === idx
-                          ? (isLightBg ? 'bg-teal-600 text-white shadow-xs font-extrabold' : 'bg-teal-500 text-white shadow-xs font-extrabold')
-                          : (isLightBg ? 'text-neutral-600 hover:text-neutral-800 hover:bg-neutral-800/10' : 'text-white/70 hover:text-white hover:bg-white/5')
-                      }`}
-                    >
-                      {form.formLabelZh}
-                    </button>
-                  ))}
-                </div>
-              )}
+              ) : null}
             </div>
           </div>
 
@@ -533,38 +600,49 @@ export const PokemonDetail: React.FC<PokemonDetailProps> = ({
           <div className="md:w-7/12 p-6 overflow-y-auto flex-1 flex flex-col">
             {/* Header and Tab Switcher */}
             <div className="flex justify-between items-center mb-5 border-b border-gray-100 pb-3 gap-3">
-              <div className="flex bg-slate-100/80 p-0.5 rounded-xl border border-slate-200/50">
+              <div className="flex bg-slate-100/80 p-0.5 rounded-xl border border-slate-200/50 w-full">
                 <button
                   onClick={() => setActiveTab('info')}
-                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                  className={`flex-1 flex items-center justify-center gap-1.5 px-2 py-1.5 rounded-lg text-[10px] md:text-xs font-bold transition-all cursor-pointer ${
                     activeTab === 'info'
                       ? 'bg-white text-indigo-600 shadow-xs'
                       : 'text-gray-500 hover:text-gray-800'
                   }`}
                 >
-                  <BookOpen size={13} />
+                  <BookOpen size={12} className="shrink-0" />
                   <span>详细资料</span>
                 </button>
                 <button
+                  onClick={() => setActiveTab('evolution')}
+                  className={`flex-1 flex items-center justify-center gap-1.5 px-2 py-1.5 rounded-lg text-[10px] md:text-xs font-bold transition-all cursor-pointer ${
+                    activeTab === 'evolution'
+                      ? 'bg-white text-indigo-600 shadow-xs'
+                      : 'text-gray-500 hover:text-gray-800'
+                  }`}
+                >
+                  <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="2" className="shrink-0"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+                  <span>进化链</span>
+                </button>
+                <button
                   onClick={() => setActiveTab('moves')}
-                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                  className={`flex-1 flex items-center justify-center gap-1.5 px-2 py-1.5 rounded-lg text-[10px] md:text-xs font-bold transition-all cursor-pointer ${
                     activeTab === 'moves'
                       ? 'bg-white text-indigo-600 shadow-xs'
                       : 'text-gray-500 hover:text-gray-800'
                   }`}
                 >
-                  <Zap size={13} />
+                  <Zap size={12} className="shrink-0" />
                   <span>技能查询</span>
                 </button>
                 <button
                   onClick={() => setActiveTab('ptcg')}
-                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                  className={`flex-1 flex items-center justify-center gap-1.5 px-2 py-1.5 rounded-lg text-[10px] md:text-xs font-bold transition-all cursor-pointer ${
                     activeTab === 'ptcg'
                       ? 'bg-white text-indigo-600 shadow-xs'
                       : 'text-gray-500 hover:text-gray-800'
                   }`}
                 >
-                  <Layers size={13} />
+                  <Layers size={12} className="shrink-0" />
                   <span>PTCG卡牌</span>
                 </button>
               </div>
@@ -607,22 +685,20 @@ export const PokemonDetail: React.FC<PokemonDetailProps> = ({
                   <span className="text-gray-400 block mb-0.5">体重</span>
                   <span className="font-mono font-bold text-gray-700">{weight} kg</span>
                 </div>
-                <div className="bg-white hover:bg-emerald-50/50 border border-gray-100 p-2.5 rounded-xl shadow-xs col-span-1 transition-all hover:border-emerald-200">
+                <div
+                  onClick={() => handleAllAbilities()}
+                  className="bg-white hover:bg-emerald-50/50 border border-gray-100 p-2.5 rounded-xl shadow-xs col-span-1 cursor-pointer transition-all hover:border-emerald-200 active:scale-[0.98]"
+                  title="点击查看全部特性解释"
+                >
                   <div className="flex justify-center text-emerald-500 mb-1">
                     <Zap size={15} className="fill-emerald-100 animate-pulse" />
                   </div>
-                  <span className="text-gray-400 block mb-0.5 text-[10px] md:text-[11px]">特性 (点击解释)</span>
-                  <div className="mt-0.5 space-y-1">
+                  <span className="text-gray-400 block mb-0.5 text-center text-[10px] md:text-[11px]">特性</span>
+                  <div className="mt-0.5 space-y-0.5 text-center">
                     {(rawAbilities && rawAbilities.length ? rawAbilities : [{ slug: 'unknown', isHidden: false }] as { slug: string; isHidden: boolean }[]).map((ab) => (
-                      <button
-                        key={ab.slug}
-                        onClick={() => handleAbilityClick(ab.slug === 'unknown' ? undefined : ab.slug)}
-                        className="block w-full text-left font-sans font-bold text-gray-700 hover:text-emerald-600 truncate text-xs md:text-sm cursor-pointer transition-colors"
-                        title={ABILITY_ZH[ab.slug] || ab.slug}
-                      >
+                      <div key={ab.slug} className="font-mono font-bold text-gray-700 text-xs md:text-sm">
                         {ABILITY_ZH[ab.slug] || ab.slug}
-                        {ab.isHidden && <span className="text-[9px] text-purple-500 ml-1 font-normal">隐藏</span>}
-                      </button>
+                      </div>
                     ))}
                   </div>
                 </div>
@@ -746,43 +822,204 @@ export const PokemonDetail: React.FC<PokemonDetailProps> = ({
               </div>
             </section>
 
-            {/* Evolution Chain Section */}
-            {evoPokemon.length > 1 && (
-              <section className="border-t border-gray-100 pt-5 mt-auto">
-                <h3 className="text-xs font-bold uppercase tracking-wider text-gray-400 mb-3">进化链 (Evolution Chain)</h3>
-                <div className="flex items-center justify-center gap-4 bg-gray-50/50 p-3 rounded-2xl border border-gray-100/50">
-                  {evoPokemon.map((evo, index) => {
-                    const isCurrent = evo.id === id;
-                    const evoImg = getPokemonImageUrl(evo.id, false, evo.isCustom);
-
-                    return (
-                      <React.Fragment key={evo.id}>
-                        {index > 0 && <span className="text-gray-300 font-bold text-sm">→</span>}
-                        <div
-                          onClick={() => !isCurrent && onSelectPokemon(evo)}
-                          className={`flex flex-col items-center p-1 rounded-xl transition-all ${
-                            isCurrent
-                              ? 'bg-white border border-gray-200 shadow-xs'
-                              : 'cursor-pointer hover:bg-gray-100/80 active:scale-95'
-                          }`}
-                        >
-                          <img
-                            src={evoImg}
-                            alt={evo.name}
-                            referrerPolicy="no-referrer"
-                            className={`h-12 w-12 object-contain filter drop-shadow-sm ${isCurrent ? 'scale-110' : 'opacity-70 hover:opacity-100'}`}
-                          />
-                          <span className={`text-[10px] mt-1 font-semibold ${isCurrent ? 'text-indigo-600' : 'text-gray-500'}`}>
-                            {evo.name}
-                          </span>
-                        </div>
-                      </React.Fragment>
-                    );
-                  })}
-                </div>
-              </section>
-            )}
           </React.Fragment>
+        )}
+
+        {activeTab === 'evolution' && (
+          <div className="flex-1 flex flex-col pt-2 min-h-0">
+            {(() => {
+              const tree = EVOLUTION_TREE[pokemon.id];
+              if (!tree) return <div className="flex items-center justify-center py-10 text-gray-400 text-xs">该宝可梦没有进化链数据。</div>;
+
+              const renderCondition = (d: any) => {
+                if (!d || !d.trigger) return null;
+                const triggerZh: Record<string, string> = { 'level-up':'等级提升','use-item':'使用道具','trade':'通信交换','shed':'脱壳' };
+                let text = triggerZh[d.trigger] || d.trigger;
+                if (d.minLevel) text += ` Lv.${d.minLevel}`;
+                if (d.itemZh) text += ` ${d.itemZh}`;
+                if (d.minHappiness) text += ` 亲密度${d.minHappiness}+`;
+                if (d.timeOfDay === 'day') text += '（白天）';
+                if (d.timeOfDay === 'night') text += '（夜晚）';
+                if (d.timeOfDay === 'dusk') text += '（黄昏）';
+                if (d.needsMultiplayer) text += '（多人联机）';
+                if (d.knownMove) text += ` 学会${d.knownMove}`;
+                if (d.gender === 'male') text += '（雄性）';
+                if (d.gender === 'female') text += '（雌性）';
+                if (d.location) text += ` @${d.location}`;
+                if (d.turnUpsideDown) text += '（倒置主机）';
+                if (d.partySpecies) text += ` 同行有${d.partySpecies}`;
+                return text || null;
+              };
+
+              const renderEvoNode = (node: any, isRoot: boolean = true): any => {
+                if (!node) return null;
+                const isCurrent = node.speciesId === id;
+                const evo = POKEMON_LIST.find(p => p.id === node.speciesId);
+                if (!evo) return null;
+                const evoImg = getPokemonImageUrl(evo.id, false, evo.isCustom);
+                const hasChildren = node.children && node.children.length > 0;
+
+                return (
+                  <div key={node.speciesId} className="flex flex-col items-center">
+                    {/* The node itself */}
+                    <div
+                      onClick={() => !isCurrent && onSelectPokemon(evo)}
+                      className={`flex flex-col items-center p-2 rounded-xl transition-all ${
+                        isCurrent
+                          ? 'bg-white border-2 border-indigo-300 shadow-md scale-105'
+                          : 'cursor-pointer hover:bg-gray-100/80 active:scale-95 opacity-80 hover:opacity-100'
+                      }`}
+                    >
+                      <img src={evoImg} alt={evo.name} referrerPolicy="no-referrer" className="h-14 w-14 object-contain" />
+                      <span className={`text-xs mt-1 font-bold ${isCurrent ? 'text-indigo-600' : 'text-gray-500'}`}>{evo.name}</span>
+                      <span className="text-[9px] text-gray-400 font-mono">#{String(evo.id).padStart(3, '0')}</span>
+                    </div>
+
+                    {/* Condition labels between nodes — horizontal layout for branches */}
+                    {hasChildren && (
+                      <div className="mt-2">
+                        {/* Branch lines connector */}
+                        {node.children.length > 1 && (
+                          <div className="flex items-center justify-center mb-1">
+                            <div className="w-px h-3 bg-gray-200" />
+                          </div>
+                        )}
+                        <div className="flex flex-wrap justify-center gap-3">
+                          {node.children.map((child: any, ci: number) => {
+                            const cond = child.details && child.details.length > 0 ? renderCondition(child.details[0]) : null;
+                            return (
+                              <div key={child.speciesId} className="flex flex-col items-center">
+                                {ci > 0 && <div className="w-px h-10 bg-gray-200 self-center" />}
+                                {cond && (
+                                  <span className="text-[8px] text-gray-400 px-2 py-0.5 bg-gray-50 border border-gray-200 rounded-full whitespace-nowrap mb-1">{cond}</span>
+                                )}
+                                {renderEvoNode(child, false)}
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                );
+              };
+
+              // Build extra form nodes — each has a pre-evolution on the left
+              const extraForms: { preId: number; preName: string; preImg: string; id: number; name: string; label: string; img: string; slug?: string; isMega?: boolean; megaIdx?: number }[] = [];
+              const seenForms = new Set<string>();
+
+              const collectSpecies = (node: any): number[] => {
+                const result = [node.speciesId];
+                if (node.children) for (const c of node.children) result.push(...collectSpecies(c));
+                return result;
+              };
+              const chainSpecies = tree ? [...new Set(collectSpecies(tree))] : [pokemon.id];
+
+              chainSpecies.forEach((sid) => {
+                const species = POKEMON_LIST.find(p => p.id === sid);
+                if (!species) return;
+                // MEGA forms (show pre-evolution on the left)
+                if (species.megaEvolutions) {
+                  species.megaEvolutions.forEach((mega: any) => {
+                    const n = mega.nameEn.toUpperCase();
+                    let label = 'MEGA';
+                    if (n.endsWith(' Z')) label = 'MEGA Z';
+                    else if (n.endsWith(' Y')) label = 'MEGA Y';
+                    else if (n.endsWith(' X')) label = 'MEGA X';
+                    else if (mega.name.includes('原始') || n.includes('ORIGINAL')) label = '原始形态';
+                    const key = `mega-${mega.id}`;
+                    if (!seenForms.has(key)) { seenForms.add(key); extraForms.push({ preId: sid, preName: species.name, preImg: getPokemonImageUrl(sid, false, false), id: mega.id, name: mega.name, label, img: getPokemonImageUrl(mega.id, false, false), isMega: true, megaIdx: species.megaEvolutions.indexOf(mega) }); }
+                  });
+                }
+                if (species.forms) {
+                  species.forms.forEach((f: any) => {
+                    const key = `form-${f.slug}`;
+                    if (seenForms.has(key)) return;
+                    seenForms.add(key);
+                    if (f.formType === 'gmax') {
+                      extraForms.push({ preId: sid, preName: species.name, preImg: getPokemonImageUrl(sid, false, false), id: sid, name: `超极巨化${species.name}`, label: 'G-MAX', img: f.imageUrl, slug: f.slug });
+                    } else if (f.formType !== 'form' || ['palafin-hero','aegislash-blade','aegislash-shield','eiscue-noice','mimikyu-busted','cramorant-gulping','cramorant-gorging','morpeko-hangry','maushold-family-of-three','squawkabilly-','tatsugiri-'].some(p => f.slug?.startsWith(p))) {
+                      const isTotem = f.slug && f.slug.includes('totem');
+                      const label = isTotem ? `${getFormLabel(f)}·霸主` : getFormLabel(f);
+                      extraForms.push({ preId: sid, preName: species.name, preImg: getPokemonImageUrl(sid, false, false), id: sid, name: species.name, label, img: f.imageUrl, slug: f.slug });
+                    }
+                  });
+                }
+              });
+
+              const baseSpecies = tree ? POKEMON_LIST.find(p => p.id === tree.speciesId) : pokemon;
+
+              return (
+                <div className="space-y-6">
+                  {/* Main evolution tree */}
+                  <section className="bg-slate-50/70 border border-slate-100 rounded-2xl p-4 overflow-x-auto">
+                    <div className="flex justify-center min-w-fit">
+                      {renderEvoNode(tree)}
+                    </div>
+                  </section>
+
+                  {/* Extra forms (MEGA / G-MAX / Regional) */}
+                  {extraForms.length > 0 && baseSpecies && (
+                    <section className="bg-gradient-to-r from-amber-50 to-fuchsia-50 border border-amber-100 rounded-2xl p-4">
+                      <h4 className="text-[10px] font-bold uppercase tracking-wider text-gray-400 mb-3 text-center">特殊形态</h4>
+                      <div className="flex flex-wrap gap-3 justify-center items-center">
+                        {extraForms.map((ef, ei) => (
+                          <React.Fragment key={`${ef.id}-${ef.label}`}>
+                            {ei > 0 && <div className="w-px h-14 bg-gray-200" />}
+                            <div className="flex items-center gap-1.5">
+                              <div
+                                onClick={() => {
+                                  if (ef.preId === pokemon.id) {
+                                    // Same species: reset to normal form
+                                    setCurrentFormIndex(null);
+                                    setCurrentMegaIndex(null);
+                                    } else {
+                                    // Different species: navigate to base form only
+                                    const p = POKEMON_LIST.find(x => x.id === ef.preId);
+                                    if (p) onSelectPokemon(p);
+                                  }
+                                }}
+                                className="flex flex-col items-center p-1.5 rounded-lg bg-white border border-gray-100 shadow-xs cursor-pointer hover:bg-gray-50 active:scale-95 transition-all"
+                                title="点击查看普通形态"
+                              >
+                                <img src={ef.preImg} alt={ef.preName} className="h-10 w-10 object-contain" />
+                                <span className="text-[9px] text-gray-500 font-bold">{ef.preName}</span>
+                              </div>
+                              <span className="text-gray-300 text-sm">▶</span>
+                              <div
+                                onClick={() => {
+                                  if (ef.preId === pokemon.id) {
+                                    // Same species: switch form directly
+                                    if (ef.isMega && ef.megaIdx !== undefined) {
+                                      setCurrentFormIndex(null);
+                                      setCurrentMegaIndex(ef.megaIdx);
+                                    } else if (ef.slug && pokemon.forms) {
+                                      const idx = pokemon.forms.findIndex((f: any) => f.slug === ef.slug);
+                                      if (idx >= 0) { setCurrentMegaIndex(null); setCurrentFormIndex(idx); }
+                                    }
+                                  } else {
+                                    // Different species: navigate and switch to special form
+                                    const p = POKEMON_LIST.find(x => x.id === ef.preId);
+                                    if (p) onSelectPokemon(p, ef.slug);
+                                  }
+                                }}
+                                className="flex flex-col items-center p-1.5 rounded-xl bg-white border border-gray-200 shadow-sm cursor-pointer hover:bg-gray-50 active:scale-95 transition-all"
+                                title={ef.label}
+                              >
+                                <img src={ef.img} alt={ef.name} className="h-12 w-12 object-contain" />
+                                <span className="text-[10px] font-bold text-gray-600 mt-0.5 text-center">{ef.name}</span>
+                                <span className={`text-[8px] font-bold ${ef.label === 'G-MAX' ? 'text-fuchsia-500' : ef.label.includes('MEGA') ? 'text-amber-500' : 'text-teal-500'}`}>{ef.label}</span>
+                              </div>
+                            </div>
+                          </React.Fragment>
+                        ))}
+                      </div>
+                    </section>
+                  )}
+                </div>
+              );
+            })()}
+          </div>
         )}
 
         {activeTab === 'moves' && (
@@ -800,14 +1037,14 @@ export const PokemonDetail: React.FC<PokemonDetailProps> = ({
 
       {/* Ability Explanation Modal Overlay */}
       <AnimatePresence>
-        {selectedAbility && (
+        {(selectedAbility || showAllAbilities) && (
           <div className="fixed inset-0 z-[120] flex items-center justify-center p-4">
             <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 0.5 }}
               exit={{ opacity: 0 }}
               className="fixed inset-0 bg-neutral-950 cursor-pointer"
-              onClick={() => setSelectedAbility(null)}
+              onClick={() => { setSelectedAbility(null); setShowAllAbilities(false); }}
             />
             <motion.div
               initial={{ scale: 0.95, opacity: 0, y: 15 }}
@@ -819,35 +1056,46 @@ export const PokemonDetail: React.FC<PokemonDetailProps> = ({
               <div className="flex justify-between items-center border-b border-gray-100 pb-2.5 mb-3">
                 <h4 className="text-sm font-black text-gray-800 flex items-center gap-1.5">
                   <Zap size={15} className="text-emerald-500 fill-emerald-100 animate-pulse" />
-                  <span>特性详细解释</span>
+                  <span>{showAllAbilities ? '全部特性' : '特性详细解释'}</span>
                 </h4>
                 <button
-                  onClick={() => setSelectedAbility(null)}
+                  onClick={() => { setSelectedAbility(null); setShowAllAbilities(false); }}
                   className="p-1 rounded-full hover:bg-gray-100 text-gray-400 hover:text-gray-600 transition-colors cursor-pointer"
                 >
                   <X size={16} />
                 </button>
               </div>
 
-              <div className="text-xs text-indigo-600 font-mono font-bold bg-indigo-50/50 py-1 px-2.5 rounded-lg border border-indigo-100/30 inline-block mb-3">
-                {ABILITY_ZH[selectedAbility || ''] || selectedAbility}
-                {selectedAbility ? <span className="text-[9px] text-gray-400 ml-1 font-normal">{selectedAbility}</span> : null}
-              </div>
-
-              {loadingExplanation ? (
-                <div className="flex flex-col items-center justify-center py-6 gap-2">
-                  <Loader2 className="w-6 h-6 text-emerald-500 animate-spin" />
-                  <span className="text-[11px] text-gray-400 font-medium">正在检索大木博士研究所数据...</span>
+              {showAllAbilities ? (
+                <div className="space-y-3 max-h-[55vh] overflow-y-auto pr-1">
+                  {(rawAbilities && rawAbilities.length ? rawAbilities : []).map((ab) => (
+                    <div key={ab.slug} className="bg-slate-50 border border-slate-100 rounded-xl p-3">
+                      <div className="flex items-center gap-1.5 mb-1">
+                        <span className="font-bold text-gray-800 text-sm">{ABILITY_ZH[ab.slug] || ab.slug}</span>
+                        <span className="text-[9px] text-gray-400 font-mono">{ab.slug}</span>
+                        {ab.isHidden && <span className="text-[9px] font-bold text-purple-500">隐藏特性</span>}
+                      </div>
+                      <p className="text-xs text-gray-600 leading-relaxed">
+                        {ABILITY_DESC[ab.slug] || '暂无官方中文解释。'}
+                      </p>
+                    </div>
+                  ))}
                 </div>
               ) : (
-                <p className="text-xs text-gray-600 leading-relaxed bg-slate-50 border border-slate-100 rounded-xl p-3.5 whitespace-pre-line">
-                  {abilityExplanation}
-                </p>
+                <>
+                  <div className="text-xs text-indigo-600 font-mono font-bold bg-indigo-50/50 py-1 px-2.5 rounded-lg border border-indigo-100/30 inline-block mb-3">
+                    {ABILITY_ZH[selectedAbility || ''] || selectedAbility}
+                    <span className="text-[9px] text-gray-400 ml-1 font-normal">{selectedAbility}</span>
+                  </div>
+                  <p className="text-xs text-gray-600 leading-relaxed bg-slate-50 border border-slate-100 rounded-xl p-3.5 whitespace-pre-line">
+                    {abilityExplanation}
+                  </p>
+                </>
               )}
 
               <div className="mt-4 flex justify-end">
                 <button
-                  onClick={() => setSelectedAbility(null)}
+                  onClick={() => { setSelectedAbility(null); setShowAllAbilities(false); }}
                   className="px-4 py-1.5 bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white text-xs font-black rounded-lg transition-all shadow-sm cursor-pointer"
                 >
                   我知道了 (Close)

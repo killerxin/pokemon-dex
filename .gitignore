@@ -7,3 +7,4 @@ pocket_cards_extra.json
 test_*.js
 test_*.json
 .vite/
+.vercel

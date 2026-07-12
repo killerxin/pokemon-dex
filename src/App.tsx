@@ -6,6 +6,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Search, Sparkles, Swords, Trophy, ArrowRightLeft, BookOpen, AlertCircle, RefreshCw, Compass, Sun, Moon } from 'lucide-react';
+import { APP_VERSION } from './data/version';
 import { Pokemon } from './types/pokemon';
 import { POKEMON_LIST, TYPE_MAP, TYPE_STYLES } from './data/pokemon';
 import { isGigantamax } from './data/gigantamax';
@@ -48,6 +49,7 @@ export default function App() {
   const [selectedGeneration, setSelectedGeneration] = useState<number | 'all'>('all');
   const [filterMegaOnly, setFilterMegaOnly] = useState(false);
   const [filterGigantamaxOnly, setFilterGigantamaxOnly] = useState(false);
+  const [filterRegionalOnly, setFilterRegionalOnly] = useState(false);
   
   // Custom generated Pokemons (Saved locally)
   const [customPokemons, setCustomPokemons] = useState<Pokemon[]>(() => {
@@ -95,6 +97,7 @@ export default function App() {
 
   // Active Detail Sheet Modal
   const [selectedPokemon, setSelectedPokemon] = useState<Pokemon | null>(null);
+  const [initialFormSlug, setInitialFormSlug] = useState<string | undefined>(undefined);
 
   // Lazy Pagination to prevent heavy DOM rendering and Framer Motion layout crash on mobile devices
   const [visibleCount, setVisibleCount] = useState<number>(36);
@@ -115,7 +118,7 @@ export default function App() {
   // Reset pagination when filter states change
   useEffect(() => {
     setVisibleCount(36);
-  }, [searchQuery, selectedTypes, selectedGeneration, filterMegaOnly, filterGigantamaxOnly, sortBy]);
+  }, [searchQuery, selectedTypes, selectedGeneration, filterMegaOnly, filterGigantamaxOnly, filterRegionalOnly, sortBy]);
 
   // Combine default list and custom ones
   const combinedList = (() => {
@@ -155,7 +158,9 @@ export default function App() {
 
     const matchesGigantamax = !filterGigantamaxOnly || isGigantamax(poke.id);
 
-    return matchesSearch && matchesTypes && matchesGeneration && matchesMega && matchesGigantamax;
+    const matchesRegional = !filterRegionalOnly || !!(poke.megaEvolutions && poke.megaEvolutions.length > 0) || !!(poke.forms && poke.forms.length > 0);
+
+    return matchesSearch && matchesTypes && matchesGeneration && matchesMega && matchesGigantamax && matchesRegional;
   });
 
   // Apply Sorting
@@ -253,6 +258,7 @@ export default function App() {
     setSelectedGeneration('all');
     setFilterMegaOnly(false);
     setFilterGigantamaxOnly(false);
+    setFilterRegionalOnly(false);
   };
 
   return (
@@ -264,7 +270,7 @@ export default function App() {
       <div className="max-w-7xl w-full mx-auto p-4 md:p-6 lg:p-8 flex-1 flex flex-col">
         
         {/* App Header */}
-        <header className="flex flex-col md:flex-row justify-between items-center gap-4 mb-8 border-b border-gray-100 pb-5">
+        <header className="flex flex-col md:flex-row justify-between items-center gap-4 mb-4 pb-2">
           <div className="flex items-center justify-between w-full md:w-auto">
             <div className="flex items-center gap-3 cursor-pointer" onClick={() => setActiveTab('pokedex')}>
               {/* Custom PokeBall Vector Icon */}
@@ -277,8 +283,8 @@ export default function App() {
                 <h1 className="text-2xl font-black tracking-wider bg-gradient-to-r from-slate-800 to-indigo-900 bg-clip-text text-transparent">
                   添の宝可梦图鉴
                 </h1>
-                <span className="font-mono text-[10px] uppercase font-bold text-gray-400 tracking-widest block mt-0.5">
-                  POKÉDEX LAB & DUEL METRICS
+                <span className="font-mono text-[10px] uppercase font-bold text-gray-400 tracking-[0.2em] block mt-0.5">
+                  TIMOTHY'S POKÉDEX LAB
                 </span>
               </div>
             </div>
@@ -446,7 +452,7 @@ export default function App() {
                   {/* Generation Filter Section */}
                   <div className="pt-2 border-t border-gray-100/70">
                     <span className="text-[10px] text-gray-400 font-bold uppercase tracking-wider block mb-2.5">按世代筛选（支持全部9个世代）：</span>
-                    <div className="flex flex-wrap gap-1.5">
+                    <div className="grid grid-cols-2 sm:grid-cols-5 lg:grid-cols-10 gap-1.5">
                       {[
                         { id: 'all', name: '全部世代', range: '1-1025' },
                         { id: 1, name: '一代 (关都)', range: '1-151' },
@@ -464,13 +470,13 @@ export default function App() {
                           <button
                             key={gen.id}
                             onClick={() => setSelectedGeneration(selectedGeneration === gen.id ? 'all' : gen.id as any)}
-                            className={`text-xs font-bold px-3 py-1.5 rounded-xl border transition-all cursor-pointer flex flex-col items-center gap-0.5 shadow-xs active:scale-95 ${
+                            className={`text-xs font-bold px-2 py-1.5 rounded-xl border transition-all cursor-pointer flex flex-col items-center gap-0.5 shadow-xs active:scale-95 ${
                               isSelected
                                 ? 'bg-indigo-600 text-white border-indigo-600 scale-102 ring-2 ring-offset-1 ring-indigo-300'
                                 : 'bg-white hover:bg-indigo-50/20 text-gray-500 border-gray-200'
                             }`}
                           >
-                            <span>{gen.name}</span>
+                            <span className="whitespace-nowrap">{gen.name}</span>
                             <span className="text-[9px] opacity-75 font-mono font-medium">#{gen.range}</span>
                           </button>
                         );
@@ -491,12 +497,12 @@ export default function App() {
                             onClick={() => handleToggleTypeFilter(engType)}
                             className={`text-xs font-bold px-3.5 py-1.5 rounded-xl border transition-all cursor-pointer flex items-center gap-1 shadow-xs active:scale-95 ${
                               isSelected
-                                ? `${style.bg} ${style.text} ${style.border} scale-102 font-extrabold ring-2 ring-offset-1 ring-slate-400`
-                                : `bg-white hover:bg-slate-50 text-gray-700 ${style.border}`
+                                ? `${style.bg} ${style.text} ${style.border} scale-102 font-extrabold ring-2 ring-offset-1 ring-slate-400 ${style.glow}`
+                                : `${style.bg} ${style.border} opacity-60 hover:opacity-90 text-gray-700`
                             }`}
                           >
-                            <span>{zhType}</span>
-                            <span className="font-mono text-[9px] opacity-65 font-semibold">
+                            <span className={isSelected ? '' : `${style.text}`}>{zhType}</span>
+                            <span className={`font-mono text-[9px] font-semibold ${isSelected ? '' : `${style.text}`}`}>
                               {engType}
                             </span>
                           </button>
@@ -531,6 +537,18 @@ export default function App() {
                       >
                         <Sparkles size={13} className={filterGigantamaxOnly ? 'animate-pulse' : ''} />
                         <span>仅显示可超极巨化 (Gigantamax) 宝可梦</span>
+                      </button>
+
+                      <button
+                        onClick={() => setFilterRegionalOnly(!filterRegionalOnly)}
+                        className={`text-xs font-bold px-4 py-2 rounded-xl border transition-all cursor-pointer flex items-center gap-1.5 shadow-xs active:scale-95 ${
+                          filterRegionalOnly
+                            ? 'bg-gradient-to-r from-emerald-500 via-teal-500 to-cyan-500 text-white border-emerald-400 font-extrabold ring-2 ring-offset-1 ring-teal-300'
+                            : 'bg-white hover:bg-emerald-50/10 text-emerald-600 border-emerald-200'
+                        }`}
+                      >
+                        <Compass size={13} className={filterRegionalOnly ? 'animate-pulse' : ''} />
+                        <span>仅显示有特殊形态（地区/MEGA/G-MAX）的宝可梦</span>
                       </button>
                     </div>
                   </div>
@@ -649,21 +667,28 @@ export default function App() {
 
       {/* Main Footer */}
       <footer className="mt-12 border-t border-gray-100 py-6 text-center text-[11px] text-gray-400 font-medium">
-        <div className="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row justify-between items-center gap-3">
-          <p>© 2026 神奇宝贝学术研究图鉴联盟. 大木研究所技术支持.</p>
-          <p className="font-mono text-gray-300">UTILITY DECK v1.4.2 | POKEAPI POWERED</p>
+        <div className="max-w-7xl mx-auto px-4 flex flex-col items-center gap-3">
+          <div className="flex flex-col sm:flex-row justify-between items-center gap-3 w-full">
+            <p>© 2026 神奇宝贝学术研究图鉴联盟. 大木研究所技术支持.</p>
+            <p className="font-mono text-gray-300">v{APP_VERSION} | POKEAPI POWERED</p>
+          </div>
+          <p className="text-[9px] text-gray-300 max-w-2xl leading-relaxed">
+            免责声明：本网站为宝可梦爱好者非官方作品，仅供学习和研究使用。所有宝可梦相关素材（包括但不限于名称、图像、数据）的版权归©任天堂、GAME FREAK、宝可梦公司所有。本网站不承担任何商业用途，如有侵权请联系删除。
+          </p>
         </div>
       </footer>
 
       {/* Drawer Detail Modal Overlay */}
       {selectedPokemon && (
         <PokemonDetail
+          key={selectedPokemon.id}
           pokemon={selectedPokemon}
           team={team}
           onAddToTeam={handleAddToTeam}
           onRemoveFromTeam={handleRemoveFromTeam}
-          onClose={() => setSelectedPokemon(null)}
-          onSelectPokemon={(p) => setSelectedPokemon(p)}
+          onClose={() => { setSelectedPokemon(null); setInitialFormSlug(undefined); }}
+          onSelectPokemon={(p, formSlug) => { setSelectedPokemon(p); setInitialFormSlug(formSlug || undefined); }}
+          initialFormSlug={initialFormSlug}
         />
       )}
     </div>

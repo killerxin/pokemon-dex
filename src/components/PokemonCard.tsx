@@ -9,6 +9,7 @@ import { Pokemon } from '../types/pokemon';
 import { TYPE_MAP, TYPE_STYLES } from '../data/pokemon';
 import { getPokemonImageUrl } from '../utils/pokemonImage';
 import { PokemonFusionImage } from './PokemonFusionImage';
+import { isGigantamax } from '../data/gigantamax';
 
 interface PokemonCardProps {
   pokemon: Pokemon;
@@ -45,7 +46,7 @@ export const PokemonCard: React.FC<PokemonCardProps> = ({ pokemon, onClick, isSh
 
       {/* Card Header: ID & custom indicator */}
       <div className="flex justify-between items-center mb-3">
-        <span className="font-mono text-[11px] font-black text-slate-900 dark:text-slate-400 bg-transparent dark:bg-slate-900/50 px-0 dark:px-2 py-0.5 rounded-full border border-transparent dark:border-slate-800/50">
+        <span className="font-mono text-[11px] font-black text-slate-500 bg-slate-100 px-2 py-0.5 rounded-full border border-slate-200">
           {formattedId}
         </span>
         <div className="flex gap-1">
@@ -59,6 +60,11 @@ export const PokemonCard: React.FC<PokemonCardProps> = ({ pokemon, onClick, isSh
               {pokemon.id === 718 ? '多形态' : 'MEGA'}
             </span>
           )}
+          {isGigantamax(pokemon.id) && (
+            <span className="text-[10px] bg-gradient-to-r from-purple-500 via-violet-500 to-indigo-500 text-white px-2 py-0.5 rounded-full font-extrabold shadow-sm animate-pulse">
+              G-MAX
+            </span>
+          )}
         </div>
       </div>
 
@@ -66,6 +72,8 @@ export const PokemonCard: React.FC<PokemonCardProps> = ({ pokemon, onClick, isSh
       <div className="h-32 w-32 mx-auto flex items-center justify-center p-2 mb-4 relative group">
         {/* Subtle circular ambient glow matching the Pokémon's type */}
         <div className={`absolute inset-2 rounded-full opacity-10 blur-xl ${style.bg} transition-all duration-300 group-hover:opacity-20 group-hover:scale-110`} />
+
+        {/* Cry button removed - moved to ID area */}
 
         {pokemon.isFusion && pokemon.fusionParents && !pokemon.imageUrl ? (
           <PokemonFusionImage
@@ -95,9 +103,20 @@ export const PokemonCard: React.FC<PokemonCardProps> = ({ pokemon, onClick, isSh
 
       {/* Names */}
       <div className="text-center mb-3">
-        <h3 className="font-sans font-bold text-gray-800 text-base leading-tight">
-          {name}
-        </h3>
+        <div className="inline-block relative">
+          <h3 className="font-sans font-bold text-gray-800 text-base leading-tight">
+            {name}
+          </h3>
+          {!isCustom && (
+            <button
+              onClick={(e) => { e.stopPropagation(); const a = new Audio(`https://raw.githubusercontent.com/PokeAPI/cries/main/cries/pokemon/latest/${id}.ogg`); a.volume = 0.35; a.play().catch(() => {}); }}
+              className="absolute -right-6 top-1/2 -translate-y-1/2 inline-flex items-center justify-center active:scale-90 transition-all cursor-pointer"
+              title="播放叫声"
+            >
+              <svg viewBox="0 0 24 24" width="11" height="11" fill="currentColor" className="opacity-35 hover:opacity-65"><path d="M3 10v4c0 .55.45 1 1 1h3l3.29 3.29c.63.63 1.71.18 1.71-.71V6.41c0-.89-1.08-1.34-1.71-.71L7 9H4c-.55 0-1 .45-1 1zm13.5 2A4.5 4.5 0 0014 8.5v7a4.47 4.47 0 002.5-3.5zm2.5 0A7.5 7.5 0 0017 5.71v1.05a6.38 6.38 0 012 4.74 6.38 6.38 0 01-2 4.74v1.05A7.5 7.5 0 0019 12z"/></svg>
+            </button>
+          )}
+        </div>
         <p className="font-mono text-[11px] text-gray-400 font-medium">
           {nameEn}
         </p>

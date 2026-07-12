@@ -104,7 +104,7 @@ export const PTCGCard: React.FC<PTCGCardProps> = ({ pokemon, isShiny = false }) 
       setSelectedRealCard(null);
       setRealCardDetail(null);
       try {
-        const res = await fetch(`/api/ptcg/search?name=${encodeURIComponent(pokemon.name)}&id=${pokemon.id}&region=${selectedRegion}`);
+        const res = await fetch(`/api/ptcg-search?name=${encodeURIComponent(pokemon.name)}&nameEn=${encodeURIComponent(pokemon.nameEn)}&id=${pokemon.id}&region=${selectedRegion}`);
         if (!res.ok) throw new Error('Search failed');
         const json = await res.json();
         if (isMounted) {
@@ -131,7 +131,7 @@ export const PTCGCard: React.FC<PTCGCardProps> = ({ pokemon, isShiny = false }) 
       setRealCardDetail(null);
       try {
         const isEnglishParam = selectedRealCard.isEnglish ? 'true' : 'false';
-        const res = await fetch(`/api/ptcg/detail?setCode=${encodeURIComponent(selectedRealCard.setCode)}&cardIndex=${encodeURIComponent(selectedRealCard.cardIndex)}&isEnglish=${isEnglishParam}&region=${selectedRegion}`);
+        const res = await fetch(`/api/ptcg-detail?setCode=${encodeURIComponent(selectedRealCard.setCode)}&cardIndex=${encodeURIComponent(selectedRealCard.cardIndex)}&isEnglish=${isEnglishParam}&region=${selectedRegion}`);
         if (!res.ok) throw new Error('Detail fetch failed');
         const json = await res.json();
         if (isMounted && json.code === 200 && json.data) {

@@ -85,7 +85,17 @@ export const PokemonDetail: React.FC<PokemonDetailProps> = ({
     return FORM_ZH[base] || FORM_ZH[form.formLabelZh] || form.formLabelZh;
   };
   const [currentMegaIndex, setCurrentMegaIndex] = useState<number | null>(null);
-  const [currentFormIndex, setCurrentFormIndex] = useState<number | null>(null);
+  const [currentFormIndex, setCurrentFormIndex] = useState<number | null>(() => {
+    // Consume module-level pendingFormSlug synchronously during initial render.
+    // This runs BEFORE any useEffect, so the form is correct from the very first paint.
+    // No timing issues — the slug was set before onSelectPokemon triggered the navigation.
+    if (pendingFormSlug && pokemon.forms) {
+      const idx = pokemon.forms.findIndex((f: any) => f.slug === pendingFormSlug);
+      pendingFormSlug = undefined;
+      return idx >= 0 ? idx : null;
+    }
+    return null;
+  });
   const [isShiny, setIsShiny] = useState(false);
   const [activeTab, setActiveTab] = useState<'info' | 'evolution' | 'moves' | 'ptcg'>('info');
   const [realDetails, setRealDetails] = useState<Pokemon | null>(null);
@@ -121,10 +131,10 @@ export const PokemonDetail: React.FC<PokemonDetailProps> = ({
 
   React.useEffect(() => {
     setRealDetails(null);
-    // Reset mega / form selections when switching to a different Pokémon so a
-    // stale index can't bleed into the newly opened species.
+    // Reset mega selection on remount (component key change already gives fresh
+    // currentFormIndex state, and the useState lazy initializer reads pendingFormSlug
+    // to set the correct form BEFORE any effect runs — do NOT reset formIndex here).
     setCurrentMegaIndex(null);
-    setCurrentFormIndex(null);
     if (isCustom) return;
 
     let isMounted = true;
@@ -179,16 +189,6 @@ export const PokemonDetail: React.FC<PokemonDetailProps> = ({
       isMounted = false;
     };
   }, [pokemon.id, isCustom]);
-
-  // Consume pendingFormSlug on mount — set BEFORE navigating via module variable,
-  // read here once on component mount to avoid React state timing issues.
-  React.useEffect(() => {
-    if (pendingFormSlug && basePokemon.forms) {
-      const idx = basePokemon.forms.findIndex((f: any) => f.slug === pendingFormSlug);
-      if (idx >= 0) { setCurrentFormIndex(idx); setCurrentMegaIndex(null); }
-    }
-    pendingFormSlug = undefined;
-  }, []);
 
   // NOTE: description is intentionally NOT taken from `realDetails`. The local
   // POKEMON_LIST already carries an authoritative description (hand-curated zh for

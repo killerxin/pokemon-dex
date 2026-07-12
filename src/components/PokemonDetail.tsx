@@ -20,6 +20,7 @@ import { PokemonFusionImage } from './PokemonFusionImage';
 // Module-level variable to pass form slug across component remounts
 // This bypasses React state timing issues when navigating between species
 let pendingFormSlug: string | undefined;
+let pendingTab: 'info' | 'evolution' | 'moves' | 'ptcg' | undefined;
 
 interface PokemonDetailProps {
   pokemon: Pokemon;
@@ -97,7 +98,11 @@ export const PokemonDetail: React.FC<PokemonDetailProps> = ({
     return null;
   });
   const [isShiny, setIsShiny] = useState(false);
-  const [activeTab, setActiveTab] = useState<'info' | 'evolution' | 'moves' | 'ptcg'>('info');
+  const [activeTab, setActiveTab] = useState<'info' | 'evolution' | 'moves' | 'ptcg'>(() => {
+    const tab = pendingTab ?? 'info';
+    pendingTab = undefined;
+    return tab;
+  });
   const [realDetails, setRealDetails] = useState<Pokemon | null>(null);
   const [loadingRealDetails, setLoadingRealDetails] = useState(false);
 
@@ -867,7 +872,7 @@ export const PokemonDetail: React.FC<PokemonDetailProps> = ({
                   <div key={node.speciesId} className="flex flex-col items-center">
                     {/* The node itself */}
                     <div
-                      onClick={() => !isCurrent && onSelectPokemon(evo)}
+                      onClick={() => { if (!isCurrent) { pendingTab = 'evolution'; onSelectPokemon(evo); } }}
                       className={`flex flex-col items-center p-2 rounded-xl transition-all ${
                         isCurrent
                           ? 'bg-white border-2 border-indigo-300 shadow-md scale-105'
@@ -980,6 +985,7 @@ export const PokemonDetail: React.FC<PokemonDetailProps> = ({
                                     } else {
                                     // Different species: navigate to base form only
                                     pendingFormSlug = undefined;
+                                    pendingTab = 'evolution';
                                     const p = POKEMON_LIST.find(x => x.id === ef.preId);
                                     if (p) onSelectPokemon(p);
                                   }
@@ -1005,6 +1011,7 @@ export const PokemonDetail: React.FC<PokemonDetailProps> = ({
                                   } else {
                                     // Different species: set pendingFormSlug then navigate
                                     pendingFormSlug = ef.slug;
+                                    pendingTab = 'evolution';
                                     const p = POKEMON_LIST.find(x => x.id === ef.preId);
                                     if (p) onSelectPokemon(p);
                                   }

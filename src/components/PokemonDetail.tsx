@@ -17,6 +17,10 @@ import { ABILITY_DESC } from '../data/abilityDesc';
 import { isGigantamax } from '../data/gigantamax';
 import { PokemonFusionImage } from './PokemonFusionImage';
 
+// Module-level variable to pass form slug across component remounts
+// This bypasses React state timing issues when navigating between species
+let pendingFormSlug: string | undefined;
+
 interface PokemonDetailProps {
   pokemon: Pokemon;
   onClose: () => void;
@@ -24,7 +28,6 @@ interface PokemonDetailProps {
   team: Pokemon[];
   onAddToTeam: (pokemon: Pokemon) => void;
   onRemoveFromTeam: (pokemonId: number) => void;
-  initialFormSlug?: string;
 }
 
 export const PokemonDetail: React.FC<PokemonDetailProps> = ({
@@ -34,7 +37,6 @@ export const PokemonDetail: React.FC<PokemonDetailProps> = ({
   team,
   onAddToTeam,
   onRemoveFromTeam,
-  initialFormSlug,
 }) => {
   // Form label resolver: use Chinese label when available, map English names to Chinese
   const FORM_ZH: Record<string, string> = {
@@ -178,13 +180,15 @@ export const PokemonDetail: React.FC<PokemonDetailProps> = ({
     };
   }, [pokemon.id, isCustom]);
 
-  // Handle initialFormSlug — set form index on first mount when navigating from evolution chain
+  // Consume pendingFormSlug on mount — set BEFORE navigating via module variable,
+  // read here once on component mount to avoid React state timing issues.
   React.useEffect(() => {
-    if (initialFormSlug && basePokemon.forms) {
-      const idx = basePokemon.forms.findIndex((f: any) => f.slug === initialFormSlug);
+    if (pendingFormSlug && basePokemon.forms) {
+      const idx = basePokemon.forms.findIndex((f: any) => f.slug === pendingFormSlug);
       if (idx >= 0) { setCurrentFormIndex(idx); setCurrentMegaIndex(null); }
     }
-  }, [initialFormSlug]);
+    pendingFormSlug = undefined;
+  }, []);
 
   // NOTE: description is intentionally NOT taken from `realDetails`. The local
   // POKEMON_LIST already carries an authoritative description (hand-curated zh for
@@ -975,6 +979,7 @@ export const PokemonDetail: React.FC<PokemonDetailProps> = ({
                                     setCurrentMegaIndex(null);
                                     } else {
                                     // Different species: navigate to base form only
+                                    pendingFormSlug = undefined;
                                     const p = POKEMON_LIST.find(x => x.id === ef.preId);
                                     if (p) onSelectPokemon(p);
                                   }
@@ -998,9 +1003,10 @@ export const PokemonDetail: React.FC<PokemonDetailProps> = ({
                                       if (idx >= 0) { setCurrentMegaIndex(null); setCurrentFormIndex(idx); }
                                     }
                                   } else {
-                                    // Different species: navigate and switch to special form
+                                    // Different species: set pendingFormSlug then navigate
+                                    pendingFormSlug = ef.slug;
                                     const p = POKEMON_LIST.find(x => x.id === ef.preId);
-                                    if (p) onSelectPokemon(p, ef.slug);
+                                    if (p) onSelectPokemon(p);
                                   }
                                 }}
                                 className="flex flex-col items-center p-1.5 rounded-xl bg-white border border-gray-200 shadow-sm cursor-pointer hover:bg-gray-50 active:scale-95 transition-all"

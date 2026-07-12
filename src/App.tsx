@@ -97,7 +97,6 @@ export default function App() {
 
   // Active Detail Sheet Modal
   const [selectedPokemon, setSelectedPokemon] = useState<Pokemon | null>(null);
-  const [initialFormSlug, setInitialFormSlug] = useState<string | undefined>(undefined);
 
   // Lazy Pagination to prevent heavy DOM rendering and Framer Motion layout crash on mobile devices
   const [visibleCount, setVisibleCount] = useState<number>(36);
@@ -686,9 +685,8 @@ export default function App() {
           team={team}
           onAddToTeam={handleAddToTeam}
           onRemoveFromTeam={handleRemoveFromTeam}
-          onClose={() => { setSelectedPokemon(null); setInitialFormSlug(undefined); }}
-          onSelectPokemon={(p, formSlug) => { setSelectedPokemon(p); setInitialFormSlug(formSlug || undefined); }}
-          initialFormSlug={initialFormSlug}
+          onClose={() => setSelectedPokemon(null)}
+          onSelectPokemon={(p) => setSelectedPokemon(p)}
         />
       )}
     </div>

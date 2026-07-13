@@ -390,10 +390,7 @@ export const PokemonDetail: React.FC<PokemonDetailProps> = ({
                       isShiny={false}
                     />
                   ) : (
-                    <motion.img
-                      initial={{ scale: 0.85, opacity: 0, y: 5 }}
-                      animate={{ scale: 1, opacity: 1, y: 0 }}
-                      transition={{ duration: 0.3 }}
+                    <img
                       src={formImageUrl ?? (activePokemon.imageUrl || getPokemonImageUrl(activePokemon.id, false, isCustom))}
                       alt={`${headingName} 普通`}
                       referrerPolicy="no-referrer"
@@ -430,10 +427,7 @@ export const PokemonDetail: React.FC<PokemonDetailProps> = ({
                       isShiny={true}
                     />
                   ) : (
-                    <motion.img
-                      initial={{ scale: 0.85, opacity: 0, y: 5 }}
-                      animate={{ scale: 1, opacity: 1, y: 0 }}
-                      transition={{ duration: 0.3, delay: 0.05 }}
+                    <img
                       src={
                         formShinyUrl ?? (activePokemon.imageUrl ? activePokemon.imageUrl : getPokemonImageUrl(activePokemon.id, true, isCustom))
                       }

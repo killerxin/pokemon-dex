@@ -355,15 +355,6 @@ export const PokemonDetail: React.FC<PokemonDetailProps> = ({
             <X size={20} />
           </button>
 
-          <AnimatePresence mode="wait">
-            <motion.div
-              key={pokemon.id}
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.12 }}
-              className="flex flex-col md:flex-row flex-1 min-h-0 overflow-hidden"
-            >
           {/* Left Panel: Art and Profile */}
           <div className={`md:w-5/12 p-3 md:p-6 pb-2 md:pb-6 flex flex-col justify-between items-center ${themeStyle.text} relative ${themeStyle.bg} border-b md:border-b-0 md:border-r ${themeStyle.border}`}>
             {/* Background pattern */}
@@ -1054,8 +1045,6 @@ export const PokemonDetail: React.FC<PokemonDetailProps> = ({
           <PTCGCard pokemon={safeActivePokemon} isShiny={isShiny} />
         )}
       </div>
-            </motion.div>
-          </AnimatePresence>
         </motion.div>
       </div>
 

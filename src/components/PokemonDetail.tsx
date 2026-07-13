@@ -86,23 +86,9 @@ export const PokemonDetail: React.FC<PokemonDetailProps> = ({
     return FORM_ZH[base] || FORM_ZH[form.formLabelZh] || form.formLabelZh;
   };
   const [currentMegaIndex, setCurrentMegaIndex] = useState<number | null>(null);
-  const [currentFormIndex, setCurrentFormIndex] = useState<number | null>(() => {
-    // Consume module-level pendingFormSlug synchronously during initial render.
-    // This runs BEFORE any useEffect, so the form is correct from the very first paint.
-    // No timing issues — the slug was set before onSelectPokemon triggered the navigation.
-    if (pendingFormSlug && pokemon.forms) {
-      const idx = pokemon.forms.findIndex((f: any) => f.slug === pendingFormSlug);
-      pendingFormSlug = undefined;
-      return idx >= 0 ? idx : null;
-    }
-    return null;
-  });
+  const [currentFormIndex, setCurrentFormIndex] = useState<number | null>(null);
   const [isShiny, setIsShiny] = useState(false);
-  const [activeTab, setActiveTab] = useState<'info' | 'evolution' | 'moves' | 'ptcg'>(() => {
-    const tab = pendingTab ?? 'info';
-    pendingTab = undefined;
-    return tab;
-  });
+  const [activeTab, setActiveTab] = useState<'info' | 'evolution' | 'moves' | 'ptcg'>('info');
   const [realDetails, setRealDetails] = useState<Pokemon | null>(null);
   const [loadingRealDetails, setLoadingRealDetails] = useState(false);
 
@@ -136,10 +122,24 @@ export const PokemonDetail: React.FC<PokemonDetailProps> = ({
 
   React.useEffect(() => {
     setRealDetails(null);
-    // Reset mega selection on remount (component key change already gives fresh
-    // currentFormIndex state, and the useState lazy initializer reads pendingFormSlug
-    // to set the correct form BEFORE any effect runs — do NOT reset formIndex here).
     setCurrentMegaIndex(null);
+
+    // Handle pendingFormSlug — consume module variable set by evolution chain click
+    if (pendingFormSlug && pokemon.forms) {
+      const idx = pokemon.forms.findIndex((f: any) => f.slug === pendingFormSlug);
+      if (idx >= 0) { setCurrentFormIndex(idx); }
+      else { setCurrentFormIndex(null); }
+      pendingFormSlug = undefined;
+    } else if (!pendingFormSlug) {
+      setCurrentFormIndex(null);
+    }
+
+    // Handle pendingTab — keep evolution tab after evolution chain navigation
+    if (pendingTab) {
+      setActiveTab(pendingTab);
+      pendingTab = undefined;
+    }
+
     if (isCustom) return;
 
     let isMounted = true;
@@ -355,6 +355,15 @@ export const PokemonDetail: React.FC<PokemonDetailProps> = ({
             <X size={20} />
           </button>
 
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={pokemon.id}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.12 }}
+              className="flex flex-col md:flex-row flex-1 min-h-0 overflow-hidden"
+            >
           {/* Left Panel: Art and Profile */}
           <div className={`md:w-5/12 p-3 md:p-6 pb-2 md:pb-6 flex flex-col justify-between items-center ${themeStyle.text} relative ${themeStyle.bg} border-b md:border-b-0 md:border-r ${themeStyle.border}`}>
             {/* Background pattern */}
@@ -1045,6 +1054,8 @@ export const PokemonDetail: React.FC<PokemonDetailProps> = ({
           <PTCGCard pokemon={safeActivePokemon} isShiny={isShiny} />
         )}
       </div>
+            </motion.div>
+          </AnimatePresence>
         </motion.div>
       </div>
 

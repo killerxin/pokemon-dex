@@ -678,17 +678,19 @@ export default function App() {
       </footer>
 
       {/* Drawer Detail Modal Overlay */}
-      {selectedPokemon && (
-        <PokemonDetail
-          key={selectedPokemon.id}
-          pokemon={selectedPokemon}
-          team={team}
-          onAddToTeam={handleAddToTeam}
-          onRemoveFromTeam={handleRemoveFromTeam}
-          onClose={() => setSelectedPokemon(null)}
-          onSelectPokemon={(p) => setSelectedPokemon(p)}
-        />
-      )}
+      <AnimatePresence mode="wait">
+        {selectedPokemon && (
+          <PokemonDetail
+            key={selectedPokemon.id}
+            pokemon={selectedPokemon}
+            team={team}
+            onAddToTeam={handleAddToTeam}
+            onRemoveFromTeam={handleRemoveFromTeam}
+            onClose={() => setSelectedPokemon(null)}
+            onSelectPokemon={(p) => setSelectedPokemon(p)}
+          />
+        )}
+      </AnimatePresence>
     </div>
   );
 }

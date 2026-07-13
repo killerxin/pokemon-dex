@@ -340,10 +340,10 @@ export const PokemonDetail: React.FC<PokemonDetailProps> = ({
 
         {/* Modal Window */}
         <motion.div
-          initial={{ scale: 0.95, opacity: 0, y: 30 }}
+          initial={{ scale: 0.98, opacity: 0, y: 12 }}
           animate={{ scale: 1, opacity: 1, y: 0 }}
-          exit={{ scale: 0.95, opacity: 0, y: 30 }}
-          transition={{ type: 'spring', damping: 25, stiffness: 250 }}
+          exit={{ scale: 0.98, opacity: 0, y: -8 }}
+          transition={{ duration: 0.15, ease: 'easeOut' }}
           className="relative w-full max-w-4xl bg-white rounded-3xl shadow-2xl overflow-hidden z-10 flex flex-col md:flex-row max-h-[90vh] md:max-h-[85vh]"
         >
           {/* Universal Close Button in Top-Right Corner */}

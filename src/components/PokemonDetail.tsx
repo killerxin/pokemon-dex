@@ -873,10 +873,10 @@ export const PokemonDetail: React.FC<PokemonDetailProps> = ({
                     {/* The node itself */}
                     <div
                       onClick={() => { if (!isCurrent) { pendingTab = 'evolution'; onSelectPokemon(evo); } }}
-                      className={`flex flex-col items-center p-2 rounded-xl transition-all ${
+                      className={`flex flex-col items-center p-2 rounded-xl transition-colors border-2 ${
                         isCurrent
-                          ? 'bg-white border-2 border-indigo-300 shadow-md'
-                          : 'cursor-pointer hover:bg-gray-100/80 active:scale-95 opacity-80 hover:opacity-100'
+                          ? 'bg-white border-indigo-300 shadow-md'
+                          : 'border-transparent cursor-pointer hover:bg-gray-100/80 active:scale-95 opacity-80 hover:opacity-100'
                       }`}
                     >
                       <img src={evoImg} alt={evo.name} referrerPolicy="no-referrer" className="h-14 w-14 object-contain" />

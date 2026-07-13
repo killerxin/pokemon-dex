@@ -875,7 +875,7 @@ export const PokemonDetail: React.FC<PokemonDetailProps> = ({
                       onClick={() => { if (!isCurrent) { pendingTab = 'evolution'; onSelectPokemon(evo); } }}
                       className={`flex flex-col items-center p-2 rounded-xl transition-all ${
                         isCurrent
-                          ? 'bg-white border-2 border-indigo-300 shadow-md scale-105'
+                          ? 'bg-white border-2 border-indigo-300 shadow-md'
                           : 'cursor-pointer hover:bg-gray-100/80 active:scale-95 opacity-80 hover:opacity-100'
                       }`}
                     >

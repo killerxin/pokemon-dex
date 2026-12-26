@@ -87,6 +87,14 @@ try {
         .locator('img')
         .evaluate((img) => img.decode());
       await checkSize('grid ' + lang);
+      if (lang === '日文' || lang === '英文') {
+        assert.ok((await covers.count()) > (lang === '日文' ? 300 : 230));
+        assert.equal(await p.locator('.album-fallback').count(), 0);
+        const thumbs = p.locator('.card-cover img');
+        assert.ok((await thumbs.count()) < 50);
+        await thumbs.evaluateAll((images) => Promise.all(images.map((img) => img.decode())));
+        await snap(lang === '日文' ? 'ja-album' : 'en-album');
+      }
       if (lang === '繁中') {
         assert.ok((await covers.count()) > 100);
         assert.equal(await p.locator('.card-cover', { hasText: '拉帝亞斯' }).count(), 0);
@@ -131,6 +139,12 @@ try {
       await p.locator('.printing h3').waitFor({ timeout: 28000 });
       await checkSize('card ' + lang);
       console.log(lang, await p.locator('.printing h3').textContent());
+      if (lang === '日文' || lang === '英文') {
+        assert.match(await p.locator('.printing').innerText(), /HP \d+/);
+        assert.equal(await p.locator('.printing .link').innerText(), 'CardCorpus');
+        await p.locator('.printing img').evaluate((img) => img.decode());
+        await snap(lang === '日文' ? 'ja-print' : 'en-print');
+      }
       if (lang === '简中') {
         await p.locator('.printing img').evaluate((img) => img.decode());
         await snap('cards');

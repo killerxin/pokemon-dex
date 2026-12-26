@@ -2,7 +2,7 @@
  * 宝可梦图鉴版本号与更新日志
  * 版本格式：主版本.次版本.修订号
  */
-export const APP_VERSION = '1.3.1';
+export const APP_VERSION = '1.4.0';
 
 export interface VersionEntry {
   version: string;
@@ -11,6 +11,15 @@ export interface VersionEntry {
 }
 
 export const CHANGELOG: VersionEntry[] = [
+  {
+    version: '1.4.0',
+    date: '2026-12-27',
+    changes: [
+      '扩充日文、英文实体卡册，保留无编号宣传卡及同号异版。',
+      '卡册支持完整印刷编号搜索、备用来源提示和卡面文字重试。',
+      '卡图按需加载，改善键盘切卡和小屏浏览。',
+    ],
+  },
   {
     version: '1.3.1',
     date: '2026-12-27',

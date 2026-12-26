@@ -2136,6 +2136,7 @@ nav small {
 }
 .card-cover {
   min-width: 0;
+  scroll-margin-top: 80px;
   text-align: left;
   display: flex;
   align-items: stretch;
@@ -2223,8 +2224,23 @@ nav small {
   margin-top: 14px;
   color: var(--muted);
 }
+.album-fallback {
+  font-size: 14px;
+  color: var(--muted);
+  background: var(--soft);
+  border-radius: 10px;
+  padding-inline: 12px;
+  margin-bottom: 12px;
+}
+.album-fallback button,
+.card-album [role='alert'] button,
+.viewer-tools button {
+  min-height: 44px;
+  min-width: 44px;
+}
 .card-viewer {
   width: min(790px, 95vw);
+  scroll-padding-top: 64px;
   max-width: none;
   max-height: 88dvh;
   background: var(--surface);
@@ -2259,6 +2275,7 @@ nav small {
 .viewer-nav {
   font-variant-numeric: tabular-nums;
   color: var(--muted);
+  white-space: nowrap;
 }
 .viewer-nav button {
   background: var(--soft);
@@ -2291,7 +2308,10 @@ nav small {
     padding-block: 10px;
   }
   .album-tools .segments button {
-    min-height: 36px;
+    min-height: 44px;
+  }
+  .card-cover {
+    scroll-margin-top: 128px;
   }
 }
 @media (max-width: 730px) {
@@ -2376,14 +2396,20 @@ nav small {
   .viewer-body {
     padding-inline: 8px;
   }
-  .viewer-nav .icon {
-    width: 36px;
+  .viewer-tools .link {
+    justify-content: center;
+  }
+  .viewer-tools .link span {
+    display: none;
   }
   .card-sheet .sheet-title small {
     font-size: 11px;
   }
 }
 @media (max-height: 520px) {
+  .card-cover {
+    scroll-margin-top: 0;
+  }
   .card-sheet .album-tools {
     position: static;
   }

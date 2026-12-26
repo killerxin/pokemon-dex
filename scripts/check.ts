@@ -247,10 +247,20 @@ try {
     Response.json({ category: 'Pokemon', id: 'base1-58', localId: '58', set: { id: 'base1' }, dexId: [125] });
   await assert.rejects(detail(25, 'EN', 'base1-58'));
   globalThis.fetch = async (u) => {
+    if (String(u).includes('cardcorpus.com/')) return new Response('temporary', { status: 503 });
     assert.match(String(u), /dexId=eq:25$/);
-    return Response.json([]);
+    return Response.json([
+      { id: 'sm1-001', name: 'ピカチュウ', localId: '001' },
+      { id: 'A1-001', name: 'ピカチュウ', localId: '001' },
+      { id: 'sm1-002', name: 'ピカチュウ', localId: '003' },
+    ]);
   };
-  assert.deepEqual((await search(25, 'JA', 1)).list, []);
+  const backup = await search(25, 'JA', 1);
+  assert.equal(backup.fallback, 'TCGdex');
+  assert.deepEqual(
+    backup.list.map((c) => c.id),
+    ['sm1-001'],
+  );
   const set = { id: 'zh-hant/mega-evolution-promos', name: '特典卡', code: 'M-P', language: 'zh-Hant' };
   const tw = {
     id: '201',
@@ -301,8 +311,84 @@ try {
   assert.match(actual.description ?? '', /打雷/);
   assert.equal((await detail(25, 'TC', 'M-P:205')).hp, undefined);
   await assert.rejects(detail(25, 'TC', 'M-P:098'));
+  // Distinct sets with the same code & printed number, plus an unnumbered promo.
+  // Fail the first text request to verify the list remains usable and retries hit the network.
+  let textAttempts = 0;
+  const sets = ['red', 'blue', 'special'].map((name, i) => ({
+    id: 'japanese/' + name,
+    name,
+    language: 'ja',
+    code: i === 2 ? undefined : 'SM1+',
+  }));
+  const cards = sets.map((s, i) => ({
+    ...tw,
+    set: s.id,
+    language: 'ja',
+    name: 'ピカチュウex',
+    id: i === 2 ? 'early_1997' : '201',
+    number: i === 2 ? undefined : { short: '201', printed: '201/190' },
+  }));
+  globalThis.fetch = async (u) => {
+    const url = String(u);
+    if (url.endsWith('/sets/japanese.json')) return Response.json({ catalog: 'japanese', sets });
+    if (url.endsWith('/pokemon-cards/japanese/25.json'))
+      return Response.json({
+        catalog: 'japanese',
+        dex: 25,
+        cards: [
+          ...cards,
+          ...cards.map((c) => ({ ...c, id: '300', language: 'en' })),
+          { ...cards[0], id: '112', species: [{ id: 125 }] },
+        ],
+      });
+    if (url.endsWith('/text/japanese/special.json')) {
+      if (textAttempts++ === 0) return new Response('temporary', { status: 503 });
+      return Response.json({ set: sets[2], cards: [{ ...cards[2], text: { kind: 'pokemon', hp: 60 } }] });
+    }
+    throw Error('unexpected: ' + url);
+  };
+  const ja = await search(25, 'JA', 1);
+  assert.equal(ja.fallback, undefined);
+  assert.deepEqual(
+    ja.list.map((c) => c.id),
+    ['cc:special:early_1997', 'cc:blue:201', 'cc:red:201'],
+  );
+  assert.equal(ja.list[0].number, '');
+  assert.equal(ja.list[1].printedNumber, '201/190');
+  const unavailable = await detail(25, 'JA', ja.list[0].id);
+  assert.equal(unavailable.textUnavailable, true);
+  assert.equal(unavailable.image, ja.list[0].image);
+  assert.equal((await detail(25, 'JA', ja.list[0].id)).hp, 60);
+  await assert.rejects(detail(25, 'JA', 'cc:red:112'));
+  let csIndexCalls = 0;
+  globalThis.fetch = async (u) => {
+    const url = String(u);
+    if (url.includes('tcg.mik.moe/')) return new Response('temporary', { status: 503 });
+    const cs = url.includes('zh-hans');
+    const catalog = cs ? 'zh-hans' : 'english',
+      language = cs ? 'zh-Hans' : 'en';
+    const s = { id: catalog + '/promo', name: cs ? '特典' : 'Promo', language };
+    if (url.endsWith('/sets/' + catalog + '.json')) return Response.json({ catalog, sets: [s] });
+    if (url.endsWith('/pokemon-cards/' + catalog + '/25.json')) {
+      if (cs) csIndexCalls++;
+      return Response.json({
+        catalog,
+        dex: 25,
+        cards: [{ ...tw, name: cs ? '皮卡丘ex' : 'Pikachu ex', language, set: s.id }],
+      });
+    }
+    throw Error('unexpected: ' + url);
+  };
+  await assert.rejects(search(25, 'CS', 2));
+  assert.equal(csIndexCalls, 0);
+  const csFallback = await search(25, 'CS', 1);
+  assert.equal(csFallback.fallback, 'CardCorpus');
+  assert.equal(csFallback.list[0].id, 'cc:promo:201');
+  const en = await search(25, 'EN', 1);
+  assert.equal(en.fallback, undefined);
+  assert.equal(en.list[0].name, 'Pikachu ex');
   globalThis.fetch = async () => new Response('temporary', { status: 503 });
-  await assert.rejects(search(25, 'EN', 1));
+  await assert.rejects(search(1, 'EN', 1));
   await assert.rejects(search(1, 'TC', 1));
 } finally {
   globalThis.fetch = real;

@@ -1,13 +1,12 @@
 import type { Request, Response } from 'express';
-import type { Card, Language, Page, Printing } from '../src/types/card.js';
+import { languages, type Card, type Language, type Page, type Printing } from '../src/types/card.js';
 import catalog from '../src/data/catalog.json' with { type: 'json' };
-
-import { traditionalDetail, traditionalList } from './traditionalCards.js';
+import { corpusDetail, corpusList } from './cardCorpus.js';
 
 const names = catalog.map((row) => String(row[1]));
-
 const intl = { JA: 'ja', EN: 'en' };
-const validKey = /^[a-zA-Z0-9_.-]{1,60}$/;
+const validKey = (value: unknown): value is string =>
+  typeof value === 'string' && /^[a-zA-Z0-9_][a-zA-Z0-9_.-]{0,59}$/.test(value);
 const normalize = (s: string) => s.normalize('NFKC').replace(/\s/g, '');
 const longestFirst = names.map((name) => [name, normalize(name)]).sort((a, b) => b[1].length - a[1].length);
 const energy: Record<string, string> = {
@@ -35,14 +34,15 @@ export function matchesName(name: string, expected: string) {
       return longestFirst.find(([, n]) => subject.endsWith(n))?.[0] === expected;
     });
 }
-function validSet(code: string) {
-  // Restrict to identifiable mainland sets. Never infer Japanese by exclusion.
-  // Cryst's promo codes are different from those printed on the cards.
-  return /^(?:C[A-Za-z0-9.]+C|151C|30thDC|30thC|30thP|SMP|SSP|SVP|MP|[A-Za-z0-9]+-SC|[A-Za-z0-9]+-CS)$/.test(
-    code,
+function validSet(code: unknown): code is string {
+  // Restrict to identifiable mainland sets. Cryst's promo codes differ from the printed codes.
+  return (
+    typeof code === 'string' &&
+    code.length <= 30 &&
+    /^(?:C[A-Za-z0-9.]+C|151C|30thDC|30thC|30thP|SMP|SSP|SVP|MP|[A-Za-z0-9]+-SC|[A-Za-z0-9]+-CS)$/.test(code)
   );
 }
-async function request(url: string, body?: object) {
+async function request<T>(url: string, body?: object): Promise<T> {
   const r = await fetch(url, {
     signal: AbortSignal.timeout(10500),
     ...(body
@@ -57,26 +57,82 @@ async function request(url: string, body?: object) {
   return r.json();
 }
 const mik = 'https://tcg.mik.moe';
-async function chinese(action: string, body: object) {
-  const json = await request(mik + '/api/v3/card/card-' + action, body);
+type Effect = { energy: string; value: string };
+type CrystCard = {
+  setCode: string;
+  cardIndex: string;
+  cardType: string;
+  rarity?: string;
+};
+type CrystDetail = CrystCard & {
+  name: string;
+  artist?: string;
+  description?: string;
+  releaseDate?: string;
+  pokemonAttr?: {
+    hp?: number;
+    energyType?: string;
+    stage?: string;
+    weakness?: Effect;
+    resistance?: Effect;
+    retreatCost?: number;
+  };
+};
+type CrystPage = { list: (CrystCard & { cardName: string })[]; pageNum?: number };
+async function chinese<T>(action: string, body: object) {
+  const json = await request<{ code: number; data: T }>(mik + '/api/v3/card/card-' + action, body);
   if (json?.code !== 200 || !json.data) throw Error('卡库返回异常');
   return json.data;
 }
 export function csImage(set: string, number: string) {
-  if (!set || !number || !validSet(set) || !validKey.test(number)) return undefined;
+  if (!validSet(set) || !validKey(number)) return undefined;
   return mik + '/static/img/' + set + '/' + number + '.png';
 }
-function csCard(c: any): Card {
+function csCard(c: CrystCard, name: string): Card {
   return {
     id: c.setCode + ':' + c.cardIndex,
     set: c.setCode,
     number: c.cardIndex,
-    name: c.cardName || c.name,
-    image: csImage(c.setCode, String(c.cardIndex)),
+    name,
+    image: csImage(c.setCode, c.cardIndex),
     rarity: c.rarity,
   };
 }
-function tcgCard(c: any): Card {
+type DexCard = {
+  id: string;
+  name: string;
+  localId: string;
+  image?: string;
+  rarity?: string;
+  set?: { id: string; name?: string };
+};
+type DexMove = { name: string; effect?: string; cost?: string[]; damage?: number | string };
+type DexEffect = { type: string; value: string };
+type DexDetail = DexCard & {
+  category: string;
+  dexId: number[];
+  abilities?: DexMove[];
+  attacks?: DexMove[];
+  hp?: number;
+  illustrator?: string;
+  stage?: string;
+  types?: string[];
+  weaknesses?: DexEffect[];
+  resistances?: DexEffect[];
+  retreat?: number;
+};
+function physical(c: DexCard) {
+  return (
+    typeof c?.name === 'string' &&
+    !!c.name &&
+    validKey(c.localId) &&
+    validKey(c.id) &&
+    c.id.endsWith('-' + c.localId) &&
+    !/^(?:[AB]\d|P-[AB])/.test(c.id) &&
+    !c.image?.includes('/tcgp/')
+  );
+}
+function tcgCard(c: DexCard): Card {
   return {
     id: c.id,
     name: c.name,
@@ -86,64 +142,68 @@ function tcgCard(c: any): Card {
     rarity: c.rarity,
   };
 }
+async function mainland(id: number, page: number): Promise<Page> {
+  const data = await chinese<CrystPage>('basic-search', {
+    searchText: names[id - 1],
+    exact: false,
+    unique: false,
+    page,
+    pageSize: 100,
+  });
+  if (!Array.isArray(data.list)) throw Error('列表缺失');
+  const list = data.list
+    .filter(
+      (c) =>
+        c?.cardType === 'Pokemon' &&
+        validSet(c.setCode) &&
+        validKey(c.cardIndex) &&
+        typeof c.cardName === 'string' &&
+        matchesName(c.cardName, names[id - 1]),
+    )
+    .map((c) => csCard(c, c.cardName));
+  return { list: [...new Map(list.map((c) => [c.id, c])).values()], more: Number(data.pageNum) > page };
+}
 export async function search(id: number, lang: Language, page: number): Promise<Page> {
   if (lang === 'CS') {
-    const data = await chinese('basic-search', {
-      searchText: names[id - 1],
-      exact: false,
-      unique: false,
-      page,
-      pageSize: 100,
-    });
-    if (!Array.isArray(data.list)) throw Error('列表缺失');
-    const list: Card[] = data.list
-      .filter(
-        (c: any) =>
-          c.cardType === 'Pokemon' &&
-          validSet(c.setCode) &&
-          validKey.test(c.cardIndex) &&
-          c.cardName &&
-          matchesName(c.cardName, names[id - 1]),
-      )
-      .map(csCard);
-    return { list: [...new Map(list.map((c) => [c.id, c])).values()], more: Number(data.pageNum) > page };
+    // Never append a different catalog to a partially loaded list, even on retry.
+    if (page > 1) return mainland(id, page);
+    try {
+      return await mainland(id, 1);
+    } catch {
+      return { ...(await corpusList(id, lang)), fallback: 'CardCorpus' };
+    }
   }
-  if (lang === 'TC') return traditionalList(id);
-  // Bare dexId performs partial matching (25 would return 125). eq: is essential.
-  const data = await request('https://api.tcgdex.net/v2/' + intl[lang] + '/cards?dexId=eq:' + id);
-  if (!Array.isArray(data)) throw Error('列表缺失');
-  return {
-    list: data
-      .filter(
-        (c) =>
-          c?.name &&
-          c.localId &&
-          validKey.test(c.id) &&
-          !/^A\d|^B\d|^P-A|^P-B/.test(c.id) &&
-          !c.image?.includes('/tcgp/'),
-      )
-      .map(tcgCard)
-      .reverse(),
-    more: false,
-  };
+  if (lang === 'TC') return corpusList(id, lang);
+  try {
+    return await corpusList(id, lang);
+  } catch {
+    // Bare dexId performs partial matching (25 would return 125). eq: is essential.
+    const data = await request<DexCard[]>(
+      'https://api.tcgdex.net/v2/' + intl[lang] + '/cards?dexId=eq:' + id,
+    );
+    if (!Array.isArray(data)) throw Error('列表缺失');
+    return { list: data.filter(physical).map(tcgCard).reverse(), more: false, fallback: 'TCGdex' };
+  }
 }
 export async function detail(id: number, lang: Language, key: string): Promise<Printing> {
+  if (lang === 'TC' || key.startsWith('cc:')) return corpusDetail(id, lang, key);
   if (lang === 'CS') {
     const [setCode, cardIndex] = key.split(':');
-    if (!validSet(setCode) || !validKey.test(cardIndex) || key !== setCode + ':' + cardIndex)
+    if (!validSet(setCode) || !validKey(cardIndex) || key !== setCode + ':' + cardIndex)
       throw Error('无效卡号');
-    const d = await chinese('detail', { setCode, cardIndex });
+    const d = await chinese<CrystDetail>('detail', { setCode, cardIndex });
     if (
       d.cardType !== 'Pokemon' ||
       d.setCode !== setCode ||
-      String(d.cardIndex) !== cardIndex ||
+      d.cardIndex !== cardIndex ||
+      typeof d.name !== 'string' ||
       !matchesName(d.name, names[id - 1])
     )
       throw Error('卡号不符');
     const a = d.pokemonAttr;
-    const effect = (v: any) => (v ? element(v.energy) + ' ' + v.value : undefined);
+    const effect = (v?: Effect) => (v ? element(v.energy) + ' ' + v.value : undefined);
     return {
-      ...csCard(d),
+      ...csCard(d, d.name),
       source: mik,
       hp: a?.hp,
       artist: d.artist,
@@ -151,36 +211,35 @@ export async function detail(id: number, lang: Language, key: string): Promise<P
       released: d.releaseDate
         ? new Date(d.releaseDate).toLocaleDateString('zh-CN', { timeZone: 'Asia/Shanghai' })
         : undefined,
-      element: element(a?.energyType),
+      element: a?.energyType && element(a.energyType),
       stage: a?.stage,
       weakness: effect(a?.weakness),
       resistance: effect(a?.resistance),
       retreat: a?.retreatCost,
     };
   }
-  if (lang === 'TC') return traditionalDetail(id, key);
-  if (!validKey.test(key)) throw Error('无效卡号');
+  if (!validKey(key)) throw Error('无效卡号');
   const source = 'https://api.tcgdex.net/v2/' + intl[lang] + '/cards/' + encodeURIComponent(key);
-  const d = await request(source);
+  const d = await request<DexDetail>(source);
   if (
-    d?.id !== key ||
+    !physical(d) ||
+    d.id !== key ||
     d.category !== 'Pokemon' ||
-    !d.dexId?.includes(id) ||
+    !Array.isArray(d.dexId) ||
+    !d.dexId.includes(id) ||
     !d.set?.id ||
-    !d.localId ||
-    d.set.id + '-' + d.localId !== key ||
-    d.image?.includes('/tcgp/')
+    d.set.id + '-' + d.localId !== key
   )
     throw Error('卡牌不匹配');
   const description = [
-    ...(d.abilities || []).map((a: any) => [a.name, a.effect].filter(Boolean).join('  ')),
-    ...(d.attacks || []).map((a: any) =>
-      [a.cost?.map((x: string) => '[' + x + ']').join(''), a.name, a.damage, a.effect]
+    ...(d.abilities || []).map((a) => [a.name, a.effect].filter(Boolean).join('  ')),
+    ...(d.attacks || []).map((a) =>
+      [a.cost?.map((x) => '[' + x + ']').join(''), a.name, a.damage, a.effect]
         .filter((v) => v != null)
         .join('  '),
     ),
   ].join('\n\n');
-  const effects = (e: any[]) => e?.map((a) => [a.type, a.value].join(' ')).join(' / ');
+  const effects = (e?: DexEffect[]) => e?.map((a) => [a.type, a.value].join(' ')).join(' / ');
   return {
     ...tcgCard(d),
     source,
@@ -197,27 +256,35 @@ export async function detail(id: number, lang: Language, key: string): Promise<P
 }
 export function cardRoute(single: boolean) {
   return async (req: Request, res: Response) => {
-    const id = Number(req.query.id),
-      lang = String(req.query.region) as Language,
-      key = String(req.query.key || ''),
-      page = Number(req.query.page || 1);
+    const { id: raw, region, key = '', page: pageRaw = '1' } = req.query;
+    const id = Number(raw),
+      page = Number(pageRaw);
+    if (req.method !== 'GET') {
+      res.setHeader('Allow', 'GET');
+      res.status(405).json({ error: '仅支持 GET 请求' });
+      return;
+    }
     if (
-      req.method !== 'GET' ||
-      !Number.isInteger(id) ||
+      typeof raw !== 'string' ||
+      !/^\d{1,4}$/.test(raw) ||
       id < 1 ||
       id > names.length ||
-      !['CS', 'TC', 'JA', 'EN'].includes(lang) ||
-      !Number.isInteger(page) ||
+      typeof region !== 'string' ||
+      !Object.hasOwn(languages, region) ||
+      typeof pageRaw !== 'string' ||
+      !/^\d{1,2}$/.test(pageRaw) ||
       page < 1 ||
       page > 50 ||
-      (single && !/^[a-zA-Z0-9.:-]{1,90}$/.test(key))
+      typeof key !== 'string' ||
+      (single && !/^[a-zA-Z0-9.:_-]{1,210}$/.test(key))
     ) {
       res.status(400).json({ error: '参数无效' });
       return;
     }
     try {
+      const lang = region as Language;
       const data = single ? await detail(id, lang, key) : await search(id, lang, page);
-      const partial = single && lang === 'TC' && !('hp' in data);
+      const partial = 'textUnavailable' in data || 'fallback' in data;
       res.setHeader(
         'Cache-Control',
         partial ? 'no-store' : 'public, max-age=900, s-maxage=21600, stale-while-revalidate=86400',

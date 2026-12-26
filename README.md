@@ -1,4 +1,4 @@
-# 添の宝可梦图鉴 1.3.1
+# 添の宝可梦图鉴 1.4.0
 
 在 GitHub [master 的 da69014](https://github.com/killerxin/pokemon-dex/commit/da69014cdaa2dc74939afb7be695cc093b4c3522) 上迭代。该提交和 gh-pages 与对照的 [Vercel 页面](https://pokemon-dex-sandy.vercel.app/) 内容不同。叫声猜猜、像素显示和第十世代资料在此工作副本中重新实现。
 
@@ -39,8 +39,8 @@ npm start
 - [PokeAPI 数据表](https://github.com/PokeAPI/pokeapi/tree/master/data/v2/csv)、[进化路径和形态关联](https://github.com/PokeAPI/pokeapi/blob/master/data/v2/csv/pokemon_evolution.csv)和作者本地中文图鉴参数提供数值、形态、特性、进化和描述。招式记录按版本区分，招式参数为同一份当前快照。空缺数据直接提示，保留在仓库中的旧生成器不再用于网页。
 - 图鉴缩略图来自 [PokeAPI sprites](https://github.com/PokeAPI/sprites)，叫声来自 [PokeAPI cries](https://github.com/PokeAPI/cries)。水上形态配图取自[《朱／紫》官网](https://www.pokemon.co.jp/ex/sv/sc/story/220803_04/)。本项目为非官方爱好者图鉴，素材及品牌版权归各自权利人。
 - 打开 PTCG 卡牌标签后，自动查询各页的实体卡目录，滚动到附近才请求卡图。点击卡牌放大，此时方向键只切换卡牌。按 Esc 回到原来的卡册位置。卡包和卡号可以组合搜索，例如 SMP-037。
-- 简中使用 [Cryst 卡库](https://tcg.mik.moe/)，按宝可梦卡类型、简中卡包、卡号、物种名及形态后缀核对。卡图使用站内 WebP 预览。日文和英文使用 [TCGdex](https://tcgdex.dev/)，精确查询物种编号。
-- 繁中使用 [CardCorpus](https://github.com/cardcorpus/pokemon-card-dataset) 的 zh-hant 目录、物种索引和卡面文字。项目按物种和印刷编号筛选、去重、匹配中文搜索别名，并对属性及阶段名称做本地化。保留缺图记录，不用其他版本补图。统计按卡包及独立印刷记录，同一编号下的不同闪膜不单独计数。第三方卡库的覆盖随更新变化。
+- 简中使用 [Cryst 卡库](https://tcg.mik.moe/)，按宝可梦卡类型、简中卡包、卡号、物种名及形态后缀核对。卡图使用站内 WebP 预览。首批目录连接失败时，尝试读取 CardCorpus 的 zh-hans 索引。后续页失败可重试该页，避免在同一列表中混用不同来源的编号。
+- 繁中、日文和英文使用 [CardCorpus](https://github.com/cardcorpus/pokemon-card-dataset) 的 zh-hant、japanese 和 english 目录。项目核对实际印刷语言、物种、卡包和卡片标识，匹配搜索别名，并对属性及阶段做本地化。卡面无编号时保留该记录，缺图或缺文字时不借用其他版本。同一编号下的不同闪膜不单独计数。日文和英文目录未响应时尝试用 [TCGdex](https://tcgdex.dev/) 精确查询物种编号。备用来源会在界面标明，第三方卡库的覆盖随更新变化。
 - CardCorpus 数据整理工作 © 2026 The CardCorpus Authors，依 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) 使用。授权范围、商标及卡图和卡面文字的权利归属见 [CardCorpus NOTICE](https://github.com/cardcorpus/pokemon-card-dataset/blob/main/NOTICE)。
 - 日常运行使用仓库内已有资源。需更新数据时，先运行 node scripts/sources.mjs，再运行 python3 scripts/catalog.py 指向包含 pokemon_dex.json、pokemon_data.json、pokemon_abilities.json 的目录。之后运行 python3 scripts/evolutions.py 更新进化路径。缩略图可用 node scripts/thumbnails.mjs 补齐，模式图与音频可用 node scripts/media.mjs 补齐，转换叫声时使用 FFmpeg。
 
@@ -57,6 +57,7 @@ node scripts/test-dex.mjs
 node scripts/test-evolution.mjs
 node scripts/test-navigation.mjs
 node scripts/test-recovery.mjs
+node scripts/test-album.mjs
 ```
 
 可用 BASE_URL 指向另一端口的本地服务。浏览器测试在隔离存储下运行，检查 7 个模块和 9 种视口。带 CARDS 的测试和 live-cards 会访问外部卡库，记录样本随卡库更新发生变化。测试截图写入 .test-results。

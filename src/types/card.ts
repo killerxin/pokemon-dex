@@ -7,11 +7,13 @@ export interface Card {
   set: string;
   setName?: string;
   number: string;
+  printedNumber?: string;
   image?: string;
   rarity?: string;
 }
 export interface Printing extends Card {
   source: string;
+  textUnavailable?: boolean;
   hp?: number;
   artist?: string;
   description?: string;
@@ -25,4 +27,5 @@ export interface Printing extends Card {
 export interface Page {
   list: Card[];
   more: boolean;
+  fallback?: 'TCGdex' | 'CardCorpus';
 }

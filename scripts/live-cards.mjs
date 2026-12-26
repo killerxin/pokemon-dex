@@ -8,12 +8,17 @@ async function check(id, region) {
     const result = await fetch(base + 'search' + query + '&page=' + page);
     const batch = await result.json();
     assert.ok(result.ok, batch.error);
+    assert.equal(batch.fallback, undefined, '主卡库未响应，已切换备用来源 ' + batch.fallback);
     list.push(...batch.list);
     if (!batch.more) break;
   }
   console.log(id, region, 'records', list.length, 'with images', list.filter((c) => c.image).length);
   assert.ok(list.length);
   assert.equal(new Set(list.map((c) => c.id)).size, list.length);
+  if (id === 25 && ['EN', 'JA'].includes(region)) {
+    assert.ok(list.filter((c) => c.image).length > (region === 'JA' ? 300 : 230));
+    assert.ok(list.some((c) => !c.number));
+  }
   if (id === 25 && region === 'CS') {
     for (const key of ['151C:173', 'SMP:037', 'SSP:109', 'SVP:489'])
       assert.ok(

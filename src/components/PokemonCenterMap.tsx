@@ -25,6 +25,7 @@ import {
   AlertCircle,
   ExternalLink
 } from 'lucide-react';
+import { useSaved } from '../utils/storage';
 import { Pokemon } from '../types/pokemon';
 import { getPokemonImageUrl } from '../utils/pokemonImage';
 
@@ -354,12 +355,7 @@ export function PokemonCenterMap({ team = [], isShinyMode = false }: { team?: Po
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedRegion, setSelectedRegion] = useState<string>('all');
 
-  // Check-in record state (read from localStorage)
-  const [checkIns, setCheckIns] = useState<Record<string, CheckInRecord>>(() => {
-    const saved = localStorage.getItem('pokedex_center_checkins');
-    return saved ? JSON.parse(saved) : {};
-  });
-
+  const [checkIns,setCheckIns]=useSaved<Record<string,CheckInRecord>>('center_checkins',{});
   // Current check-in edit form state
   const [checkInNote, setCheckInNote] = useState('');
   const [checkInCompanion, setCheckInCompanion] = useState<number>(
@@ -368,17 +364,12 @@ export function PokemonCenterMap({ team = [], isShinyMode = false }: { team?: Po
   const [checkInRating, setCheckInRating] = useState<number>(5);
   const [showCheckInForm, setShowCheckInForm] = useState(false);
 
-  // Sync check-ins to localStorage
-  useEffect(() => {
-    localStorage.setItem('pokedex_center_checkins', JSON.stringify(checkIns));
-  }, [checkIns]);
-
   // Handle new check-in submission
   const handleAddCheckIn = (e: React.FormEvent) => {
     e.preventDefault();
     const newRecord: CheckInRecord = {
       date: new Date().toLocaleDateString('zh-CN', { year: 'numeric', month: '2-digit', day: '2-digit' }),
-      note: checkInNote.trim() || '圣地巡礼打卡！非常精致漂亮的宝可梦中心，买到了限定周边商品。',
+      note: checkInNote.trim(),
       companionPokeId: checkInCompanion,
       rating: checkInRating
     };
@@ -419,10 +410,10 @@ export function PokemonCenterMap({ team = [], isShinyMode = false }: { team?: Po
   const totalCheckedInCount = Object.keys(checkIns).length;
 
   return (
-    <div className="bg-white rounded-3xl border border-gray-100 shadow-xs overflow-hidden flex flex-col md:flex-row min-h-[680px]" id="pokemon-center-passport">
+    <div className="bg-white rounded-3xl border border-gray-100 shadow-xs overflow-hidden flex flex-col lg:flex-row min-h-[680px]" id="pokemon-center-passport">
       
       {/* LEFT SIDEBAR: List of Locations */}
-      <div className="w-full md:w-[350px] border-r border-gray-100 bg-slate-50/50 flex flex-col shrink-0">
+      <div className="w-full lg:w-[350px] border-r border-gray-100 bg-slate-50/50 flex flex-col shrink-0">
         
         {/* Passport Title Header */}
         <div className="p-5 border-b border-gray-100 bg-white">
@@ -459,7 +450,7 @@ export function PokemonCenterMap({ team = [], isShinyMode = false }: { team?: Po
             <input
               type="text"
               placeholder="搜索城市、名字或英文..."
-              value={searchQuery}
+              aria-label="搜索宝可梦中心" value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="w-full text-[11px] border border-gray-100 bg-gray-50 rounded-xl pl-8 pr-3 py-2 focus:outline-none focus:border-indigo-300 focus:bg-white transition-all"
             />
@@ -490,7 +481,7 @@ export function PokemonCenterMap({ team = [], isShinyMode = false }: { team?: Po
         </div>
 
         {/* List scroll area */}
-        <div className="flex-1 overflow-y-auto p-3 space-y-2 max-h-[480px] md:max-h-[520px]">
+        <div className="flex-1 overflow-y-auto p-3 space-y-2 max-h-[255px] lg:max-h-[520px]">
           {filteredCenters.map((center) => {
             const hasChecked = !!checkIns[center.id];
             const isCurrent = selectedCenter.id === center.id;
@@ -498,7 +489,12 @@ export function PokemonCenterMap({ team = [], isShinyMode = false }: { team?: Po
               <button
                 key={center.id}
                 onClick={() => {
-                  setSelectedCenter(center);
+                  if(center.id!==selectedCenter.id){
+                    if(showCheckInForm&&checkInNote.trim()&&!window.confirm('切换地点会放弃当前草稿，继续吗？')) return;
+                    setShowCheckInForm(false); setCheckInNote(''); setCheckInRating(5);
+                    setSelectedCenter(center);
+                  }
+                  if(window.innerWidth<1024)document.getElementById('center-details')?.scrollIntoView({block:'start'});
                 }}
                 className={`w-full text-left p-3.5 rounded-2xl border transition-all duration-200 cursor-pointer flex justify-between items-start ${
                   isCurrent
@@ -560,7 +556,7 @@ export function PokemonCenterMap({ team = [], isShinyMode = false }: { team?: Po
       </div>
 
       {/* RIGHT DISPLAY PANEL: Details + Interactive MAP or Manual handbooks */}
-      <div className="flex-1 flex flex-col bg-white">
+      <div id="center-details" className="min-w-0 scroll-mt-20 flex-1 flex flex-col bg-white">
         
         {/* Navigation bar between Tabs */}
         <div className="border-b border-gray-100 px-5 py-3.5 flex flex-wrap justify-between items-center gap-2 bg-slate-50/30">
@@ -571,7 +567,7 @@ export function PokemonCenterMap({ team = [], isShinyMode = false }: { team?: Po
         </div>
 
         {/* Tab Panel Content: INFO, PLANNERS, HANDBOOKS */}
-        <div className="p-6 overflow-y-auto flex-1 space-y-6 max-h-[580px]">
+        <div className="p-6 overflow-y-auto flex-1 space-y-6 lg:max-h-[580px]">
             
             {/* Header banner card with nice graphics */}
             <div className="relative bg-gradient-to-r from-slate-900 to-indigo-950 text-white p-5 rounded-3xl overflow-hidden shadow-md">
@@ -665,10 +661,10 @@ export function PokemonCenterMap({ team = [], isShinyMode = false }: { team?: Po
 
             {/* Check-In Handbook Diary Container */}
             <div className="border border-indigo-100/40 bg-indigo-50/10 rounded-3xl p-5 space-y-4">
-              <div className="flex items-center justify-between border-b border-indigo-100/30 pb-3">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-indigo-100/30 pb-3">
                 <div className="flex items-center gap-1.5">
                   <Camera className="text-indigo-600" size={15} />
-                  <h3 className="text-xs font-black text-slate-800">朝圣回忆手账 (Check-in Notebook)</h3>
+                  <h3 className="text-xs font-black text-slate-800">旅行手账</h3>
                 </div>
 
                 {!isCheckedIn && !showCheckInForm && (
@@ -700,7 +696,7 @@ export function PokemonCenterMap({ team = [], isShinyMode = false }: { team?: Po
                     <div>
                       <label className="text-[9px] font-bold text-gray-400 block mb-1">本次旅行的宝可梦同伴 (Companion Pokémon)</label>
                       <select
-                        value={checkInCompanion}
+                        aria-label="旅行同伴" value={checkInCompanion}
                         onChange={(e) => setCheckInCompanion(Number(e.target.value))}
                         className="w-full text-xs border border-gray-100 bg-gray-50 rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-indigo-300 transition-all font-bold text-gray-600 cursor-pointer"
                       >
@@ -727,7 +723,7 @@ export function PokemonCenterMap({ team = [], isShinyMode = false }: { team?: Po
                           <button
                             key={star}
                             type="button"
-                            onClick={() => setCheckInRating(star)}
+                            aria-label={star+" 星"} onClick={() => setCheckInRating(star)}
                             className="text-sm cursor-pointer focus:outline-none"
                           >
                             {star <= checkInRating ? '⭐' : '☆'}
@@ -741,7 +737,7 @@ export function PokemonCenterMap({ team = [], isShinyMode = false }: { team?: Po
                       <textarea
                         value={checkInNote}
                         onChange={(e) => setCheckInNote(e.target.value)}
-                        placeholder="去过了！门口巨幅雕像超好看，排队很久但抢到了独家机长皮卡丘！"
+                        aria-label="打卡日记" placeholder="写下这次旅行的回忆…"
                         rows={3}
                         className="w-full text-xs border border-gray-100 bg-gray-50 rounded-lg p-2.5 focus:outline-none focus:border-indigo-300 transition-all placeholder:text-gray-400"
                         maxLength={200}
@@ -753,14 +749,14 @@ export function PokemonCenterMap({ team = [], isShinyMode = false }: { team?: Po
                     type="submit"
                     className="w-full bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold py-2 rounded-xl transition-all cursor-pointer shadow-xs"
                   >
-                    盖章！录入我的回忆手账
+                    保存打卡日记
                   </button>
                 </form>
               )}
 
               {/* Check-In Polaroid Card Display */}
               {isCheckedIn && (
-                <div className="flex flex-col md:flex-row gap-5 items-stretch bg-white border border-gray-100 rounded-3xl p-5 shadow-xs relative">
+                <div className="flex flex-col lg:flex-row gap-5 items-stretch bg-white border border-gray-100 rounded-3xl p-5 shadow-xs relative">
                   
                   {/* Polaroid Frame */}
                   <div className="w-[150px] bg-slate-50 border border-gray-200 p-2 pb-5 flex flex-col items-center shadow-md rounded-md mx-auto md:mx-0">
@@ -793,7 +789,7 @@ export function PokemonCenterMap({ team = [], isShinyMode = false }: { team?: Po
                         </span>
                         
                         <button
-                          onClick={() => handleRemoveCheckIn(selectedCenter.id)}
+                          aria-label="删除打卡日记" onClick={() => handleRemoveCheckIn(selectedCenter.id)}
                           className="text-gray-300 hover:text-red-500 transition-colors p-1"
                           title="删除回忆手账"
                         >

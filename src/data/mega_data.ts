@@ -1100,19 +1100,6 @@ export const MEGA_DATA_MAP: { [pokemonId: number]: MegaEvolution[] } = {
       description: '超级大比鸟的力量。'
     },
   ],
-  65: [
-    {
-      id: 10037,
-      name: '超级胡地',
-      nameEn: 'Mega Alakazam',
-      types: ['Psychic'],
-      stats: {hp:55,attack:50,defense:65,spAtk:175,spDef:105,speed:150},
-      height: 1.2,
-      weight: 48.0,
-      ability: '复制 (Trace)',
-      description: '超级胡地的力量。'
-    },
-  ],
   80: [
     {
       id: 10071,

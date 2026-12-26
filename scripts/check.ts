@@ -1,0 +1,281 @@
+import { strict as assert } from 'node:assert';
+import { readFileSync, readdirSync } from 'node:fs';
+import sharp from 'sharp';
+import { detail, matchesName, search, csImage } from '../services/cards';
+import { POKEMON_LIST, partners, TYPE_MAP, total, getTypeWeaknesses } from '../src/data/pokemon';
+import { formsOf, editions, dexNumber, filterDex, specialPikachu } from '../src/data/dex';
+import { familyOf } from '../src/data/evolutionPaths';
+import profiles from '../src/data/profiles.json';
+import skills from '../src/data/skills.json';
+
+const seen = new Set<number>();
+for (const file of readdirSync('public/data')) {
+  if (!file.startsWith('moves-')) continue;
+  const shard = JSON.parse(readFileSync('public/data/' + file, 'utf8'));
+  for (const [id, games] of Object.entries(shard)) {
+    assert.equal(file, 'moves-' + Math.floor(Number(id) / 25) + '.json');
+    for (const [game, moves] of Object.entries(games)) {
+      assert.ok(skills.games[game]);
+      for (const [move] of moves) assert.ok(skills.skills[move]);
+    }
+    seen.add(Number(id));
+  }
+}
+assert.equal(POKEMON_LIST.length, 1025);
+assert.equal(total(POKEMON_LIST[24]), 320);
+assert.equal(POKEMON_LIST[904].generation, 8);
+assert.equal(POKEMON_LIST[905].generation, 9);
+assert.equal(getTypeWeaknesses(['Fire', 'Flying']).Rock, 4);
+assert.equal(getTypeWeaknesses(['Electric']).Ground, 2);
+const imgs: string[] = [];
+for (const [i, p] of POKEMON_LIST.entries()) {
+  const { id } = p;
+  assert.equal(id, i + 1);
+  assert.ok(p.name && p.nameEn && total(p) > 0 && seen.has(id) && profiles.extras[id][1]);
+  assert.ok(p.types.length > 0 && p.types.every((t) => TYPE_MAP[t]));
+  for (const folder of ['art', 'pixel', 'shiny', 'pixel-shiny'])
+    imgs.push(folder + '/' + id + (folder.startsWith('pixel') ? '.png' : '.webp'));
+  const sound = readFileSync('public/cries/' + id + '.mp3');
+  assert.ok(sound.length > 100 && (sound[0] === 255 || sound.toString('ascii', 0, 3) === 'ID3'));
+  const forms = formsOf(p);
+  assert.equal(forms.length, new Set(forms.map((f) => f.label)).size);
+  for (const f of forms) {
+    if (f.kind === 'winds') {
+      assert.equal(id, 25);
+      for (const field of ['height', 'weight', 'stats', 'abilities', 'ability', 'moves'])
+        assert.ok(!(field in f));
+      assert.deepEqual(f.types, []);
+      imgs.push('forms/' + f.id + '.png');
+    } else {
+      assert.ok(f.types.length && f.types.every((t) => TYPE_MAP[t]));
+      assert.ok(f.generation >= p.generation && f.generation < 10);
+      imgs.push('forms/' + f.id + '.webp');
+    }
+  }
+}
+for (const p of partners) {
+  assert.ok(!('stats' in p) && typeof p.id === 'string');
+  imgs.push('art/' + p.id + '.webp');
+}
+assert.deepEqual(
+  partners.map((p) => [p.name, p.height, p.weight, p.ability]),
+  [
+    ['叶眉鸟', 0.3, 3.5, '茂盛'],
+    ['博姆耿', 0.4, 6.7, '猛火'],
+    ['妙澪儿', 0.3, 4.3, '激流'],
+  ],
+);
+const find = (options: Partial<Parameters<typeof filterDex>[0]> = {}) =>
+  filterDex({
+    dex: 1,
+    gen: 0,
+    sort: 0,
+    types: [],
+    query: '',
+    form: 'all',
+    liked: false,
+    favorites: [],
+    custom: [],
+    ...options,
+  });
+assert.equal(find().length, 1028);
+const variants = find({ form: 'any' });
+assert.equal(variants.length, 328);
+assert.equal(new Set(variants.map((v) => v.key)).size, 328);
+assert.equal(find({ query: '#0025' }).length, 1);
+assert.deepEqual(
+  find({ gen: 10 }).map((v) => v.variant?.label ?? v.p.name),
+  ['叶眉鸟', '博姆耿', '妙澪儿', '风风皮卡弟', '波波皮卡妹'],
+);
+assert.equal(find({ gen: 10, types: ['Electric'] }).length, 0);
+assert.equal(find({ query: '皮卡丘', form: 'regional' }).length, 0);
+for (const f of specialPikachu) {
+  for (const query of [f.nameEn, f.label, f.id]) {
+    assert.deepEqual(
+      find({ query }).map((v) => v.variant?.id),
+      [f.id],
+    );
+  }
+  assert.deepEqual(
+    find({ liked: true, favorites: ['form:' + f.id] }).map((v) => v.variant?.id),
+    [f.id],
+  );
+}
+assert.deepEqual(
+  find({ form: 'mega', query: '喷火龙', types: ['Dragon'] }).map((v) => v.variant?.id),
+  [10034],
+);
+assert.equal(find({ query: '超级喷火龙Y' })[0].variant?.id, 10035);
+assert.equal(find({ query: '阿罗拉六尾' })[0].variant?.id, 10103);
+assert.equal(find({ dex: 30, query: '#001' })[0].p.name, '木木枭');
+assert.equal(find({ dex: 31, query: '#001' })[0].p.name, '新叶喵');
+assert.equal(find({ dex: 8, query: '#000' })[0].p.name, '比克提尼');
+assert.equal(find({ dex: 16, query: '阿罗拉六尾' })[0].variant?.id, 10103);
+assert.equal(find({ dex: 16, query: '六尾' })[0].variant?.id, 10103);
+assert.equal(find({ dex: 16, gen: 7, query: '六尾' })[0].variant?.id, 10103);
+assert.equal(find({ dex: 31, query: '皮卡丘' }).length, 1);
+assert.equal(find({ dex: 2 }).length, 151);
+assert.equal(find({ dex: 31 }).length, 400);
+for (const [dex] of editions) {
+  const list = find({ dex });
+  assert.ok(list.length > 100);
+  list.forEach(({ p, number }, i) => {
+    assert.equal(number, i + ([8, 9].includes(dex) ? 0 : 1));
+    assert.equal(dexNumber(dex, p.id), '#' + String(number).padStart(3, '0'));
+  });
+}
+console.log(
+  'OK',
+  editions.length,
+  'regional Pokédexes, forms, local numbering, filters and announced Pikachu',
+);
+const paths = new Set<string>(),
+  regionalPaths = new Set<string>();
+for (const entry of POKEMON_LIST) {
+  const family = familyOf(entry.id);
+  assert.ok(family.members.some((m) => m.id === entry.id));
+  for (const { from, to, conditions, region } of family.paths) {
+    assert.ok(conditions.length && conditions.every((text) => text && !text.includes('undefined')));
+    const key = [from.p.id, from.form?.id ?? 0, to.p.id, to.form?.id ?? 0].join('/');
+    paths.add(key);
+    if (region) regionalPaths.add(key);
+  }
+}
+assert.ok(regionalPaths.has('52/10161/863/0'));
+assert.ok(!paths.has('52/0/863/0'));
+assert.ok(regionalPaths.has('37/10103/38/10104'));
+assert.ok(regionalPaths.has('25/0/26/10100'));
+assert.equal(paths.size, 527);
+assert.equal(regionalPaths.size, 38);
+assert.equal(find({ form: 'dmax' }).length, 661);
+assert.equal(find({ form: 'gmax' }).length, 34);
+assert.equal(find({ form: 'regional' }).length, 59);
+assert.equal(find({ form: 'mega' }).length, 97);
+for (const id of [888, 889, 890, 906]) assert.equal(find({ form: 'dmax', query: '#' + id }).length, 0);
+console.log(
+  'OK',
+  paths.size,
+  'evolution paths including',
+  regionalPaths.size,
+  'regional branches, Dynamax and Gigantamax',
+);
+const files = imgs.length;
+async function decode() {
+  while (imgs.length) {
+    const file = imgs.pop();
+    const data = await sharp('public/' + file)
+      .raw()
+      .toBuffer();
+    assert.ok(data.length > 100, file);
+  }
+}
+await Promise.all(Array.from({ length: 5 }, decode));
+console.log('OK', files, 'images, 1025 cries, moves, generations, 328 forms');
+assert.equal(matchesName('太阳伊布ex', '伊布'), false);
+assert.equal(matchesName('月亮伊布VMAX', '伊布'), false);
+assert.equal(matchesName('火伊布V', '伊布'), false);
+assert.equal(matchesName('伊布＆卡比兽GX', '伊布'), true);
+assert.equal(matchesName('光辉喷火龙', '喷火龙'), true);
+assert.equal(matchesName('皮卡丘ex', '皮卡丘'), true);
+for (const [name, species] of [
+  ['厄诡椪 碧草面具ex', '厄诡椪'],
+  ['月月熊 赫月ex', '月月熊'],
+  ['奈克洛兹玛 黄昏之鬃GX', '奈克洛兹玛'],
+  ['飘浮泡泡 雪云的样子', '飘浮泡泡'],
+  ['超级喷火龙Xex', '喷火龙'],
+  ['达克莱伊&克雷色利亚LEGEND', '克雷色利亚'],
+])
+  assert.ok(matchesName(name, species), name);
+const restored = ['151C', '30thDC', '30thP', 'SMP', 'SSP', 'SVP', 'MP'];
+for (const set of restored) assert.ok(csImage(set, '011'));
+assert.equal(csImage('SV4a', '025'), undefined);
+assert.equal(csImage('151C', '../001'), undefined);
+const real = globalThis.fetch;
+const print = { setCode: 'CSV9C', cardIndex: '054', cardName: '皮卡丘ex', cardType: 'Pokemon' };
+try {
+  globalThis.fetch = async () =>
+    Response.json({
+      code: 200,
+      data: {
+        list: [
+          print,
+          print,
+          ...restored.map((setCode) => ({ ...print, setCode })),
+          { ...print, setCode: 'SV4a' },
+          { ...print, cardIndex: '012', cardName: '皮卡丘的礼物', cardType: 'Trainer' },
+        ],
+      },
+    });
+  const page = await search(25, 'CS', 1);
+  assert.deepEqual(
+    page.list.map((c) => c.id),
+    ['CSV9C:054', ...restored.map((set) => set + ':054')],
+  );
+  globalThis.fetch = async () => Response.json({ code: 200, data: { ...print, name: print.cardName } });
+  await assert.rejects(detail(25, 'CS', 'CSV9C:055'));
+  await assert.rejects(detail(1, 'CS', 'CSV9C:054'));
+  globalThis.fetch = async () =>
+    Response.json({ category: 'Pokemon', id: 'base1-58', localId: '58', set: { id: 'base1' }, dexId: [125] });
+  await assert.rejects(detail(25, 'EN', 'base1-58'));
+  globalThis.fetch = async (u) => {
+    assert.match(String(u), /dexId=eq:25$/);
+    return Response.json([]);
+  };
+  assert.deepEqual((await search(25, 'JA', 1)).list, []);
+  const set = { id: 'zh-hant/mega-evolution-promos', name: '特典卡', code: 'M-P', language: 'zh-Hant' };
+  const tw = {
+    id: '201',
+    number: { short: '201' },
+    cardType: 'pokemon',
+    language: 'zh-Hant',
+    set: set.id,
+    name: '皮卡丘ex',
+    species: [{ id: 25 }],
+    picture: { front: { image: 'a'.repeat(32) } },
+  };
+  globalThis.fetch = async (u) => {
+    const url = String(u);
+    if (url.endsWith('/sets/zh-hant.json')) return Response.json({ catalog: 'zh-hant', sets: [set] });
+    if (url.endsWith('/pokemon-cards/zh-hant/25.json'))
+      return Response.json({
+        catalog: 'zh-hant',
+        dex: 25,
+        cards: [
+          tw,
+          tw,
+          { ...tw, id: '098', species: [{ id: 380 }], name: '拉帝亞斯' },
+          { ...tw, id: '202', language: 'zh-Hans' },
+          { ...tw, id: '203', cardType: 'trainer' },
+          { ...tw, id: '204', set: 'zh-hant/other' },
+          { ...tw, id: '205', number: { short: '205' }, name: '皮卡丘', picture: null },
+        ],
+      });
+    if (url.endsWith('/text/' + set.id + '.json'))
+      return Response.json({
+        set: { id: set.id },
+        cards: [
+          { ...tw, text: { kind: 'pokemon', hp: 190, attacks: [{ name: '打雷', damage: '200' }] } },
+          { ...tw, id: '205', number: { short: '205' }, name: '拉帝亞斯', text: { kind: 'pokemon', hp: 90 } },
+        ],
+      });
+    throw Error('unexpected: ' + url);
+  };
+  const result = await search(25, 'TC', 1);
+  assert.deepEqual(
+    result.list.map((c) => c.id),
+    ['M-P:205', 'M-P:201'],
+  );
+  assert.ok(result.list[1].image?.endsWith('.avif'));
+  assert.equal(result.list[0].image, undefined);
+  const actual = await detail(25, 'TC', 'M-P:201');
+  assert.equal(actual.hp, 190);
+  assert.match(actual.description, /打雷/);
+  assert.equal((await detail(25, 'TC', 'M-P:205')).hp, undefined);
+  await assert.rejects(detail(25, 'TC', 'M-P:098'));
+  globalThis.fetch = async () => new Response('temporary', { status: 503 });
+  await assert.rejects(search(25, 'EN', 1));
+  await assert.rejects(search(1, 'TC', 1));
+} finally {
+  globalThis.fetch = real;
+}
+console.log('OK exact species, set, region, number, duplicates and upstream errors');

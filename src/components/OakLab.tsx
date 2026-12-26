@@ -7,7 +7,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Send, Sparkles, AlertTriangle, Check, BookOpen, Brain, RotateCcw } from 'lucide-react';
 import { ChatMessage, Pokemon } from '../types/pokemon';
-import { TYPE_MAP, TYPE_STYLES, POKEMON_LIST } from '../data/pokemon';
+import { TYPE_MAP, TYPE_STYLES, POKEMON_LIST, getTypeWeaknesses, total } from '../data/pokemon';
 import { getPokemonImageUrl } from '../utils/pokemonImage';
 import { PokemonFusionImage } from './PokemonFusionImage';
 
@@ -17,12 +17,14 @@ interface OakLabProps {
 }
 
 export const OakLab: React.FC<OakLabProps> = ({ onAddCustomPokemon, customPokemons }) => {
+  const [connected,setConnected]=useState(false);
+  useEffect(()=>{let live=true;fetch('/api/health').then(r=>r.json()).then(d=>{if(live)setConnected(!!d.hasGeminiKey)}).catch(()=>{});return()=>{live=false}},[]);
   // Chat States
   const [messages, setMessages] = useState<ChatMessage[]>([
     {
       id: 'welcome',
       sender: 'oak',
-      text: '噢！是你啊！欢迎来到我的神奇宝贝研究所。我是大木。在这里，你可以向我咨询任何关于宝可梦的历史、属性克制或者战术搭配，我都会用我毕生的研究经验为你解答。另外，我还研制了一个“AI宝可梦工坊”，你可以把你构思中的神奇宝贝交给我，我来帮你将它具象化！',
+      text: '欢迎来到大木实验室！输入宝可梦名称，可以查询属性、种族值和防守弱点。',
       timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
     },
   ]);
@@ -52,11 +54,11 @@ export const OakLab: React.FC<OakLabProps> = ({ onAddCustomPokemon, customPokemo
 
   // Auto-scroll chat
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    const box=messagesEndRef.current?.parentElement;if(box)box.scrollTop=box.scrollHeight;
   }, [messages]);
 
   // Pre-set question templates
-  const chatPresets = [
+  const chatPresets = !connected ? ['皮卡丘的弱点','喷火龙的种族值','伊布的属性'] : [
     '妙蛙花、喷火龙和水箭龟，新手怎么选？',
     '推荐一个在石英大会通关的强力万能阵容',
     '超梦和梦幻相比，哪个在实战中潜力更大？',
@@ -80,6 +82,17 @@ export const OakLab: React.FC<OakLabProps> = ({ onAddCustomPokemon, customPokemo
     setInputText('');
     setChatLoading(true);
 
+    if(!connected){
+      const q=text.toLowerCase().trim();
+      const found=POKEMON_LIST.filter(p=>q.includes(p.name)||q.includes(p.nameEn.toLowerCase())||Number(q)===p.id).sort((a,b)=>b.name.length-a.name.length)[0];
+      let reply='本地查询支持宝可梦名称或编号，例如「喷火龙」和「025」。';
+      if(found){
+        const weak=Object.entries(getTypeWeaknesses(found.types)).filter(([,v])=>v>1).map(([k,v])=>TYPE_MAP[k]+' ×'+v);
+        reply=found.name+'（'+found.types.map(t=>TYPE_MAP[t]).join(' / ')+'），种族值合计 '+total(found)+'。第一特性为'+found.ability+'。'+(weak.length?'按属性计算，弱点有'+weak.join('、')+'。':'没有单纯由属性产生的弱点。');
+      }
+      setMessages(prev=>[...prev,{id:'local-'+Date.now(),sender:'oak',timestamp:newUserMessage.timestamp,text:reply}]);
+      setChatLoading(false);return;
+    }
     // Placeholder for stream response
     const oakMsgId = 'oak-' + Date.now();
     const newOakPlaceholder: ChatMessage = {
@@ -254,7 +267,7 @@ export const OakLab: React.FC<OakLabProps> = ({ onAddCustomPokemon, customPokemo
   };
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+    <div id="oak" className="grid grid-cols-1 lg:grid-cols-12 gap-6">{!connected&&<p className="notice lg:col-span-12">当前可用本地资料查询。AI 对话、原创设计和融合功能需要在服务端配置 Gemini 密钥。</p>}
       {/* Left Column: Professor Oak AI Lab Chat */}
       <div className="lg:col-span-7 bg-white rounded-3xl border border-gray-100 p-6 shadow-sm flex flex-col h-[650px]">
         {/* Lab Header */}
@@ -264,10 +277,10 @@ export const OakLab: React.FC<OakLabProps> = ({ onAddCustomPokemon, customPokemo
               <Brain size={18} />
             </div>
             <div>
-              <h3 className="font-bold text-gray-800 text-sm">大木博士 AI 实验室 (Oak's Library)</h3>
+              <h3 className="font-bold text-gray-800 text-sm">大木博士咨询室</h3>
               <span className="text-emerald-500 flex items-center gap-1 text-[10px] font-semibold mt-0.5">
                 <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-ping" />
-                在线科研指导中
+                {connected?'AI 已连接':'本地图鉴查询'}
               </span>
             </div>
           </div>
@@ -276,7 +289,7 @@ export const OakLab: React.FC<OakLabProps> = ({ onAddCustomPokemon, customPokemo
         {/* Chat presets */}
         {messages.length === 1 && (
           <div className="mb-4">
-            <span className="text-[10px] text-gray-400 font-bold uppercase tracking-wider block mb-2">快捷咨询模板：</span>
+            <span className="text-[10px] text-gray-400 font-bold uppercase tracking-wider block mb-2">试试这些问题</span>
             <div className="flex flex-col gap-2">
               {chatPresets.map((preset, idx) => (
                 <button
@@ -348,15 +361,15 @@ export const OakLab: React.FC<OakLabProps> = ({ onAddCustomPokemon, customPokemo
         >
           <input
             type="text"
-            value={inputText}
+            aria-label="咨询内容" value={inputText}
             onChange={(e) => setInputText(e.target.value)}
             disabled={chatLoading}
-            placeholder="问问大木博士：怎么搭配我的宝可梦、有哪些克制技巧..."
+            placeholder={connected?"向大木博士提问":"输入名称或编号"}
             className="flex-1 text-xs border-0 bg-transparent py-2.5 px-3 focus:outline-none focus:ring-0 text-gray-800 placeholder-gray-400 font-normal"
           />
           <button
             type="submit"
-            disabled={chatLoading || !inputText.trim()}
+            aria-label="发送问题" disabled={chatLoading || !inputText.trim()}
             className="p-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white disabled:bg-gray-200 disabled:text-gray-400 disabled:scale-100 transition-all cursor-pointer shadow-sm"
           >
             <Send size={14} />
@@ -417,7 +430,7 @@ export const OakLab: React.FC<OakLabProps> = ({ onAddCustomPokemon, customPokemo
                 <div className="flex flex-col gap-1.5">
                   <label className="text-xs font-bold text-gray-400 uppercase tracking-wider">创意概念描述 (Prompt Concept)</label>
                   <textarea
-                    value={fakemonConcept}
+                    aria-label="原创设计" value={fakemonConcept}
                     onChange={(e) => setFakemonConcept(e.target.value)}
                     disabled={fakemonLoading}
                     placeholder="例如：“一只火焰斑纹、黑夜中飞行、冷傲如刺客般的雷电属性飞狼，擅长风雷绞杀。”"
@@ -427,7 +440,7 @@ export const OakLab: React.FC<OakLabProps> = ({ onAddCustomPokemon, customPokemo
 
                 <button
                   onClick={handleGenerateFakemon}
-                  disabled={fakemonLoading || !fakemonConcept.trim()}
+                  disabled={!connected || fakemonLoading || !fakemonConcept.trim()}
                   className="w-full py-3.5 bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 active:scale-98 text-white disabled:from-gray-200 disabled:to-gray-200 disabled:text-gray-400 disabled:scale-100 font-semibold rounded-2xl shadow-md shadow-indigo-600/10 transition-all cursor-pointer flex items-center justify-center gap-2 text-xs border-b border-indigo-700"
                 >
                   <Sparkles size={14} className={fakemonLoading ? 'animate-spin' : ''} />
@@ -558,7 +571,7 @@ export const OakLab: React.FC<OakLabProps> = ({ onAddCustomPokemon, customPokemo
 
                 <button
                   onClick={handleFusePokemons}
-                  disabled={fusionLoading || !parentA || !parentB}
+                  disabled={!connected || fusionLoading || !parentA || !parentB}
                   className="w-full py-3.5 bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 active:scale-98 text-white disabled:from-gray-200 disabled:to-gray-200 disabled:text-gray-400 disabled:scale-100 font-semibold rounded-2xl shadow-md shadow-indigo-600/10 transition-all cursor-pointer flex items-center justify-center gap-2 text-xs border-b border-indigo-700"
                 >
                   <Sparkles size={14} className={fusionLoading ? 'animate-spin' : ''} />
@@ -604,7 +617,7 @@ export const OakLab: React.FC<OakLabProps> = ({ onAddCustomPokemon, customPokemo
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="🔍 输入中文或英文名进行智能检索..."
+                aria-label="检索宝可梦" placeholder="输入中文或英文名"
                 className="w-full text-xs border border-gray-100 bg-gray-50/50 rounded-xl px-3.5 py-2.5 mb-4 focus:ring-2 focus:ring-indigo-100 focus:outline-none placeholder-gray-400 font-normal"
                 autoFocus
               />
@@ -652,7 +665,7 @@ export const OakLab: React.FC<OakLabProps> = ({ onAddCustomPokemon, customPokemo
                             />
                           ) : (
                             <img
-                              src={getPokemonImageUrl(p.id, false, p.isCustom)}
+                              loading="lazy" src={getPokemonImageUrl(p.id, false, p.isCustom)}
                               alt={p.name}
                               referrerPolicy="no-referrer"
                               className="h-full w-full object-contain filter drop-shadow-xs"

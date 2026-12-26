@@ -1,18 +1,27 @@
 <!doctype html>
-<html lang="en">
+<html lang="zh-CN">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>添の宝可梦图鉴 (Pokémon Pokédex)</title>
-    <!-- Preconnect to the CDN for instant image resolution and loading -->
-    <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
-    <link rel="dns-prefetch" href="https://cdn.jsdelivr.net" />
-    <link rel="preconnect" href="https://img.pokemondb.net" crossorigin />
-    <link rel="dns-prefetch" href="https://img.pokemondb.net" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <script>
+      // Match the stored theme before the first paint, including slow page loads.
+      try {
+        if (localStorage.getItem('pokedex_dark_mode') === 'true')
+          document.documentElement.classList.add('dark');
+      } catch {}
+    </script>
+    <style>
+      html.dark {
+        background-color: #101522;
+        color-scheme: dark;
+      }
+    </style>
+    <title>添の宝可梦图鉴 · Pokémon Pokédex</title>
+    <link rel="icon" href="/ball.svg" type="image/svg+xml" />
+    <link rel="preload" as="image" href="/art/1.webp" />
   </head>
   <body>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
-

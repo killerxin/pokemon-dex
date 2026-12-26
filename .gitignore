@@ -8,3 +8,9 @@ test_*.js
 test_*.json
 .vite/
 .vercel
+
+.cache/
+.test-results/
+.DS_Store
+
+.server/

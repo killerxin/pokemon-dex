@@ -86,26 +86,26 @@ export const TeamBuilder: React.FC<TeamBuilderProps> = ({ team, onRemoveFromTeam
     // Speed analysis
     const avgSpeed = teamAverageStats.speed;
     if (avgSpeed > 90) {
-      tips.push(`🚀 队伍平均速度极高（${avgSpeed}），在对决中大概率占据“先手制人”的速度优势！`);
+      tips.push(`队伍平均速度极高（${avgSpeed}），在对决中大概率占据“先手制人”的速度优势！`);
     } else if (avgSpeed < 50) {
-      tips.push(`🐢 队伍平均速度偏低（${avgSpeed}），实战中可能会频繁后手。建议考虑加入“雷伊布”、“快龙”等高敏捷宝可梦。`);
+      tips.push(`队伍平均速度偏低（${avgSpeed}），实战中可能会频繁后手。建议考虑加入“雷伊布”、“快龙”等高敏捷宝可梦。`);
     }
 
     // Physical vs Special Offense
     const avgAtk = teamAverageStats.attack;
     const avgSAtk = teamAverageStats.spAtk;
     if (Math.abs(avgAtk - avgSAtk) < 10) {
-      tips.push('⚖️ 物理攻击与特攻实力非常均衡，敌方很难通过单一的抗性盾牌来完全封锁你的进攻。');
+      tips.push('物理攻击与特攻实力非常均衡，敌方很难通过单一的抗性盾牌来完全封锁你的进攻。');
     } else if (avgAtk > avgSAtk + 15) {
-      tips.push('⚔️ 队伍显著偏向“物理输出型”，注意防范高物理防御（如大岩蛇、刺甲贝）的钢墙。');
+      tips.push('队伍显著偏向“物理输出型”，注意防范高物理防御（如大岩蛇、刺甲贝）的钢墙。');
     } else if (avgSAtk > avgAtk + 15) {
-      tips.push('🔮 队伍显著偏向“特攻轰炸型”，遇到高特防盾牌（如吉利蛋、卡比兽）时可能需要物理破盾手段。');
+      tips.push('队伍显著偏向“特攻轰炸型”，遇到高特防盾牌（如吉利蛋、卡比兽）时可能需要物理破盾手段。');
     }
 
     // Overlapping weaknesses
     sharedVulnerabilities.slice(0, 2).forEach(([type, count]) => {
       const zhType = TYPE_MAP[type];
-      tips.push(`⚠️ 警戒：队伍中有 ${count} 只宝可梦共同弱【${zhType}】属性。如果遭遇【${zhType}】系大招，可能会有灭队风险！建议加入免疫该属性或克制该属性的成员。`);
+      tips.push(`警戒：队伍中有 ${count} 只宝可梦共同弱【${zhType}】属性。如果遭遇【${zhType}】系大招，可能会有灭队风险！建议加入免疫该属性或克制该属性的成员。`);
     });
 
     // Check key missing types
@@ -114,7 +114,7 @@ export const TeamBuilder: React.FC<TeamBuilderProps> = ({ team, onRemoveFromTeam
     const missingCore = coreTypes.filter(t => !teamTypes.has(t));
     if (missingCore.length > 0) {
       const missingZh = missingCore.map(t => TYPE_MAP[t]).join('、');
-      tips.push(`💡 战术盲区：队伍中缺少【${missingZh}】系的经典属性，可能会在经典的“水火草”属性克制链中出现防守漏洞。`);
+      tips.push(`战术盲区：队伍中缺少【${missingZh}】系的经典属性，可能会在经典的“水火草”属性克制链中出现防守漏洞。`);
     }
 
     return tips;
@@ -135,13 +135,13 @@ export const TeamBuilder: React.FC<TeamBuilderProps> = ({ team, onRemoveFromTeam
         <div>
           <h2 className="text-xl font-bold text-gray-800 flex items-center gap-2">
             <Swords className="text-indigo-600" size={22} />
-            神奇宝贝阵容构建 (Team Analyzer)
+            我的队伍 · {team.length} / 6
           </h2>
-          <p className="text-gray-400 text-xs mt-1">创建你的6人特攻小队，并实时进行多维属性克制与抗性分析。</p>
+          <p className="text-gray-400 text-xs mt-1">最多加入 6 只宝可梦，按属性查看队伍的共同弱点和抗性。</p>
         </div>
         {team.length > 0 && (
           <button
-            onClick={onClearTeam}
+            onClick={()=>{if(window.confirm('确定清空队伍吗？'))onClearTeam()}}
             className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold text-red-600 bg-red-50 hover:bg-red-100 border border-red-200 transition-colors cursor-pointer"
           >
             <Trash2 size={13} />
@@ -151,7 +151,7 @@ export const TeamBuilder: React.FC<TeamBuilderProps> = ({ team, onRemoveFromTeam
       </div>
 
       {/* Team Grid (6 Slots) */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-3 mb-8">
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 mb-8">
         {[...Array(6)].map((_, index) => {
           const member = team[index];
           return (
@@ -167,14 +167,14 @@ export const TeamBuilder: React.FC<TeamBuilderProps> = ({ team, onRemoveFromTeam
                   >
                     {/* Delete button on hover */}
                     <button
-                      onClick={() => onRemoveFromTeam(member.id)}
-                      className="absolute -top-1 -right-1 p-1 rounded-full bg-red-500 hover:bg-red-600 text-white shadow-md shadow-red-500/10 opacity-0 group-hover:opacity-100 transition-opacity duration-200 cursor-pointer z-20"
+                      aria-label={"移除"+member.name} onClick={() => onRemoveFromTeam(member.id)}
+                      className="absolute -top-1 -right-1 p-1 rounded-full bg-red-500 hover:bg-red-600 text-white shadow-md shadow-red-500/10 w-8 h-8 grid place-items-center transition-opacity duration-200 cursor-pointer z-20"
                     >
                       <Trash2 size={12} />
                     </button>
 
                     <img
-                      src={getPokemonImageUrl(member.id, isShinyMode, member.isCustom)}
+                      src={member.imageUrl||getPokemonImageUrl(member.id, isShinyMode, member.isCustom)}
                       alt={member.name}
                       referrerPolicy="no-referrer"
                       className="h-16 w-16 object-contain filter drop-shadow-sm transition-transform duration-200 group-hover:scale-110"
@@ -195,12 +195,12 @@ export const TeamBuilder: React.FC<TeamBuilderProps> = ({ team, onRemoveFromTeam
                     </div>
                   </motion.div>
                 ) : (
-                  <div key={`empty-${index}`} className="text-center">
+                  <a href="#dex" key={`empty-${index}`} className="text-center">
                     <div className="h-10 w-10 mx-auto rounded-full bg-gray-100 flex items-center justify-center border border-gray-100 mb-1.5 text-gray-400 font-bold font-mono text-sm shadow-inner">
                       {index + 1}
                     </div>
-                    <span className="text-[10px] font-semibold text-gray-300">待编入</span>
-                  </div>
+                    <span className="text-[10px] font-semibold text-gray-300">选择队员</span>
+                  </a>
                 )}
               </AnimatePresence>
             </div>
@@ -302,8 +302,8 @@ export const TeamBuilder: React.FC<TeamBuilderProps> = ({ team, onRemoveFromTeam
       ) : (
         <div className="text-center py-10 bg-slate-50/50 border border-dashed border-gray-100 rounded-3xl">
           <HelpCircle className="mx-auto text-gray-300 mb-3" size={36} />
-          <p className="text-gray-400 text-sm">你的神奇宝贝战队尚空空如也。</p>
-          <p className="text-gray-300 text-xs mt-1">在上面的图鉴列表中，点击任意宝可梦卡片并点击“加入阵容”，分析你的实力吧！</p>
+          <p className="text-gray-400 text-sm">还没有队员</p>
+          <p className="text-gray-300 text-xs mt-1">从图鉴打开宝可梦详情，点击“加入队伍”。</p>
         </div>
       )}
     </div>

@@ -112,6 +112,17 @@ const variants = find({ form: 'any' });
 assert.equal(variants.length, 328);
 assert.equal(new Set(variants.map((v) => v.key)).size, 328);
 assert.equal(find({ query: '#0025' }).length, 1);
+for (const [query, id] of [
+  ['Nidoran-F', 29],
+  ['Nidoran M', 32],
+  ["Farfetch'd", 83],
+  ['Mr-Mime', 122],
+  ['Porygon Z', 474],
+  ['属性空', 772],
+  ['卡璞·鸣鸣', 785],
+  ['＃００２５', 25],
+] as const)
+  assert.equal(find({ query })[0]?.p.id, id, query);
 assert.deepEqual(
   find({ gen: 10 }).map((v) => v.variant?.label ?? v.p.name),
   ['叶眉鸟', '博姆耿', '妙澪儿', '风风皮卡弟', '波波皮卡妹'],

@@ -1,5 +1,5 @@
 import { lazy, Suspense, useRef, useEffect, useLayoutEffect, useState } from 'react';
-import { X, ExternalLink, Plus, Check, Sparkles, ChevronLeft, ChevronRight } from 'lucide-react';
+import { X, ExternalLink, Plus, Check, Sparkles, ChevronLeft, ChevronRight, Heart } from 'lucide-react';
 import { entryNumber, regions, preview, type Entry, getTypeWeaknesses, TYPE_MAP } from '../data/pokemon';
 import type { Pokemon } from '../types/pokemon';
 import { stopCry } from '../utils/pokemonImage';
@@ -22,6 +22,9 @@ type Props = {
   close: () => void;
   team: Pokemon[];
   toggleTeam: (p: Pokemon) => void;
+  favorite: boolean;
+  toggleFavorite: () => void;
+  afterRemoval?: Selection | null;
   shiny: boolean;
   pixel: boolean;
 };
@@ -35,6 +38,9 @@ export default function Detail({
   close,
   team,
   toggleTeam,
+  favorite,
+  toggleFavorite,
+  afterRemoval,
   shiny,
   pixel,
 }: Props) {
@@ -150,6 +156,20 @@ export default function Detail({
               下一只 <ChevronRight size={18} />
             </button>
           </nav>
+          <button
+            className="icon detail-favorite"
+            aria-pressed={favorite}
+            aria-label={'收藏' + full}
+            title={favorite ? '取消收藏' : '收藏当前形态'}
+            onClick={() => {
+              toggleFavorite();
+              if (!favorite || afterRemoval === undefined) return;
+              if (afterRemoval) visit(afterRemoval, true);
+              else close();
+            }}
+          >
+            <Heart size={19} fill={favorite ? 'currentColor' : 'none'} />
+          </button>
           <button autoFocus className="icon close" onClick={close} aria-label="关闭详情">
             <X size={20} />
           </button>

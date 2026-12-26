@@ -155,11 +155,13 @@ const localNames: Record<number, string> = {
 export type Selection = { p: Entry; variant?: DexForm };
 export const rowKey = (p: Entry, f?: DexForm) => (f ? 'form:' + f.id : p.id);
 export type Row = Selection & { key: Entry['id']; number?: number };
-const normalize = (s: string) =>
+export const normalizeName = (s: string) =>
   s
     .normalize('NFKC')
     .toLowerCase()
-    .replace(/[\s·.（）()]/g, '');
+    .replace(/[\s·・.:()'’‐‑–-]/g, '')
+    .replace(/^nidoranf(?:emale)?$/, 'nidoran♀')
+    .replace(/^nidoranm(?:ale)?$/, 'nidoran♂');
 const base: Entry[] = [...POKEMON_LIST, ...partners];
 type Filters = {
   query: string;
@@ -189,7 +191,7 @@ const rank = ({ p, variant }: Row, sort: number) => {
         : stats.attack;
 };
 export function filterDex({ query, gen, dex, types, form, liked, favorites, sort, custom }: Filters): Row[] {
-  const q = normalize(query).replace(/^#/, '');
+  const q = normalizeName(query).replace(/^#/, '');
   const digits = /^\d+$/.test(q);
   const order = orders.get(dex);
   const rows: Row[] = [];
@@ -199,7 +201,8 @@ export function filterDex({ query, gen, dex, types, form, liked, favorites, sort
     if (order && number === undefined) continue;
     if (digits && number !== Number(q)) continue;
     const variants = formsOf(p);
-    const baseMatch = !q || digits || normalize(p.name).includes(q) || normalize(p.nameEn).includes(q);
+    const baseMatch =
+      !q || digits || normalizeName(p.name).includes(q) || normalizeName(p.nameEn).includes(q);
     const add = (variant?: DexForm) => {
       const key = rowKey(p, variant);
       if (liked && !favoritesSet.has(key)) return;
@@ -229,16 +232,23 @@ export function filterDex({ query, gen, dex, types, form, liked, favorites, sort
       if (order && f.kind === 'winds') continue;
       if (gen && f.generation !== gen) continue;
       if (!normal && form !== 'any' && form !== f.kind) continue;
-      const label = normalize(f.label);
+      const label = normalizeName(f.label);
       const named =
         q &&
         !digits &&
         (label.includes(q) ||
-          (f.kind === 'winds' && normalize(f.nameEn).includes(q)) ||
+          (f.kind === 'winds' && normalizeName(f.nameEn).includes(q)) ||
           (!baseMatch &&
             ((label.replace('的样子', '') + p.name).includes(q) || (p.name + label).includes(q))));
       if (!named && !baseMatch) continue;
-      if (normal && !liked && gen !== 10 && !named && q !== normalize(p.name) && q !== normalize(p.nameEn))
+      if (
+        normal &&
+        !liked &&
+        gen !== 10 &&
+        !named &&
+        q !== normalizeName(p.name) &&
+        q !== normalizeName(p.nameEn)
+      )
         continue;
       add(f);
     }

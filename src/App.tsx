@@ -33,6 +33,7 @@ import {
   filterDex,
   detailSequence,
   dexNumber,
+  rowKey,
   type Selection,
   type DexForm,
 } from './data/dex';
@@ -220,7 +221,7 @@ export default function App() {
         !document.querySelector('dialog[open]') &&
         !(e.target as Element).matches('input,textarea,select')
       ) {
-        const search = document.querySelector<HTMLInputElement>('.searchbar input');
+        const search = document.querySelector<HTMLInputElement>('.searchbar input, .compare-input input');
         if (search) {
           e.preventDefault();
           search.focus();
@@ -266,6 +267,11 @@ export default function App() {
           : results;
     return detailSequence(selected, rows, national);
   }, [selected, tab, results, query, gen, dex, types, form, sort, liked, favorites, custom]);
+  const selectedKey = selected && rowKey(selected.p, selected.variant);
+  // Removing a favorite should stay within the filtered list. A detail page
+  // reached through an evolution or form link may not be part of that list.
+  const favoriteIndex =
+    tab === 'dex' && liked && selected ? results.findIndex((item) => item.key === selectedKey) : -1;
   useEffect(() => setCount(36), [query, gen, dex, types, form, sort, liked, list]);
   useEffect(() => {
     if (!anchor.current || tab !== 'dex' || count >= results.length || !('IntersectionObserver' in window))
@@ -576,7 +582,7 @@ export default function App() {
         <span>添の宝可梦图鉴 · v{APP_VERSION}</span>
         <span>非官方爱好者图鉴 · 素材版权归原权利人所有</span>
       </footer>
-      {selected && sequence && (
+      {selected && sequence && selectedKey !== null && (
         <Suspense fallback={<div className="toast">正在打开图鉴…</div>}>
           <Detail
             sequence={sequence}
@@ -586,6 +592,13 @@ export default function App() {
             edition={editions.find(([id]) => id === dex)?.[1]}
             team={team}
             toggleTeam={toggleTeam}
+            favorite={favorites.includes(selectedKey)}
+            toggleFavorite={() => toggle(selectedKey)}
+            afterRemoval={
+              favoriteIndex >= 0
+                ? (results[favoriteIndex + 1] ?? results[favoriteIndex - 1] ?? null)
+                : undefined
+            }
             open={open}
             close={() => {
               open(null);

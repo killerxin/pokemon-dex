@@ -2,7 +2,7 @@
  * 宝可梦图鉴版本号与更新日志
  * 版本格式：主版本.次版本.修订号
  */
-export const APP_VERSION = '1.4.0';
+export const APP_VERSION = '1.5.0';
 
 export interface VersionEntry {
   version: string;
@@ -11,6 +11,15 @@ export interface VersionEntry {
 }
 
 export const CHANGELOG: VersionEntry[] = [
+  {
+    version: '1.5.0',
+    date: '2026-12-27',
+    changes: [
+      '双星对比支持搜索和形态选择，六项种族值共用刻度。',
+      '详情页可直接收藏独立形态，取消收藏后留在当前筛选内。',
+      '搜索兼容全角编号、性别缩写及常见中英文标点。',
+    ],
+  },
   {
     version: '1.4.0',
     date: '2026-12-27',

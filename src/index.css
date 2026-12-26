@@ -1085,11 +1085,81 @@ nav small {
   background: #ffdee1;
   color: #982632;
 }
+.compare-lookup {
+  text-align: left;
+  margin-bottom: 16px;
+}
+.compare-input {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-inline: 14px;
+  color: var(--muted);
+  background: var(--soft);
+  border-radius: 12px;
+}
+.compare-input:focus-within {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+.compare-input input {
+  outline: none;
+  color: var(--ink);
+  width: 100%;
+  font-size: 16px;
+  height: 46px;
+}
+.dark .compare-input input,
+.dark .compare-input input:focus {
+  background: transparent !important;
+}
+.compare-input input::placeholder {
+  color: var(--muted);
+}
+.compare-results {
+  margin-top: 12px;
+  padding-inline: 4px;
+}
+.compare-results small,
+.compare-note {
+  display: block;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 500;
+}
+.compare-hit {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) auto auto;
+  gap: 8px;
+  align-items: center;
+  border-bottom: 1px solid var(--line);
+  padding-block: 6px;
+  font-weight: 650;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.compare-hit img {
+  height: 44px;
+}
+.compare-hit button {
+  padding-inline: 14px;
+  min-width: 44px;
+  min-height: 44px;
+  background: var(--soft);
+  border-radius: 10px;
+}
+.compare-hit button:hover {
+  background: var(--ink);
+  color: var(--surface);
+}
 .compare-pair {
   gap: 32px;
   margin-top: 0;
 }
 .compare-pair > div {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
   border-radius: 16px;
   background: color-mix(in srgb, var(--tone) 12%, var(--surface));
   padding: 16px;
@@ -1097,8 +1167,34 @@ nav small {
 .compare-pair select {
   width: 100%;
   font-size: 14px;
+  text-overflow: ellipsis;
+}
+.compare-pair select:disabled {
+  background: transparent;
+  border-color: transparent;
+  color: var(--muted);
+  text-align: center;
+  appearance: none;
+  cursor: default;
+  opacity: 1;
+}
+.compare-art {
+  display: block;
+  border-radius: 12px;
+  margin: 0 7px;
+}
+.compare-art strong {
+  display: block;
+  font-size: 16px;
+  overflow-wrap: anywhere;
+}
+.compare-art:hover strong {
+  text-decoration: underline;
+  text-underline-offset: 4px;
 }
 .compare-pair .icon {
+  width: 44px;
+  height: 44px;
   position: absolute;
   left: 50%;
   top: 50%;
@@ -1108,7 +1204,8 @@ nav small {
 }
 .compare-pair .chip-row {
   justify-content: center;
-  margin-top: 10px;
+  margin: 6px 0 12px;
+  flex: 1;
 }
 .compare-pair img {
   height: clamp(105px, 17vw, 200px);
@@ -1121,6 +1218,30 @@ nav small {
   gap: 6px;
   padding: 9px 0;
   font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.bar-total {
+  border-top: 1px solid var(--line);
+  margin-top: 6px;
+  padding-top: 14px;
+}
+.bar-pair b {
+  font-weight: 500;
+}
+.bar-pair b.higher {
+  font-weight: 800;
+}
+.bar-pair b.higher:first-child { color: #b6422a; }
+.bar-pair b.higher:last-child { color: #2361b4; }
+.dark .bar-pair b.higher:first-child { color: #ffac98; }
+.dark .bar-pair b.higher:last-child { color: #9fc7ff; }
+@media (max-width: 480px) {
+  .comparison { padding: 12px; }
+  .compare-hit { gap: 5px; grid-template-columns: 36px minmax(0, 1fr) auto auto; }
+  .compare-hit button { padding-inline: 6px; }
+  .compare-results small { font-size: 12px; }
+  .compare-art strong { font-size: 14px; }
+  .compare-input { gap: 7px; padding-inline: 10px; }
 }
 .bar-pair i,
 .stats i {
@@ -1216,13 +1337,19 @@ nav small {
   color: var(--muted);
   white-space: nowrap;
 }
-.detail-nav .close { flex: none; background: var(--soft); }
+.detail-nav > .icon { flex: none; width: 44px; height: 44px; }
+.detail-nav .close { background: var(--soft); }
+.detail-favorite[aria-pressed='true'] { background: var(--accent); }
 @media (max-width: 610px) {
   .detail-nav { gap: 6px; padding: 0 8px; }
   .detail-nav nav { gap: 4px; }
   .detail-nav nav button { gap: 2px; font-size: 13px; padding: 0 4px; }
   .detail-nav nav button span { display: none; }
   .detail-position { font-size: 12px; }
+}
+@media (max-width: 365px) {
+  .detail-nav { gap: 4px; padding-inline: 4px; }
+  .detail-nav nav button { gap: 0; font-size: 12px; padding: 0 1px; }
 }
 .sheet-top {
   display: flex;

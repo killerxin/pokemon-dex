@@ -11,6 +11,7 @@ import type { Learnsets, MoveCatalog } from '../src/types/records';
 import { APP_VERSION, CHANGELOG } from '../src/data/version';
 import { restoreCustom, restoreTeam, updateTeam, memberView } from '../src/utils/collections';
 import { analyzeTeam } from '../src/data/team';
+import { localAnswer } from '../src/data/localAnswer';
 import { battleForms } from '../src/data/dex';
 
 const pkg = JSON.parse(readFileSync('package.json', 'utf8'));
@@ -70,6 +71,23 @@ for (const p of POKEMON_LIST)
     assert.equal(memberView(roundTrip[0]).variant?.id, f.id);
   }
 console.log('OK version', APP_VERSION, 'and legacy team validation');
+for (const [q, expected] of [
+  ['#0025的弱点', /皮卡丘.+种族值合计 320/],
+  ['＃００２５', /地面 ×2/],
+  ['太阳伊布', /^太阳伊布/],
+  ['超级喷火龙X', /火 \/ 龙.+种族值合计 634/],
+  ['超极巨化喷火龙', /喷火龙（超极巨化）/],
+  ['阿罗拉六尾', /冰.+雪隐/],
+  ['Nidoran-F', /^尼多兰/],
+  ['查询测试伙伴的特性', /^测试伙伴/],
+] as const)
+  assert.match(localAnswer(q, [fan]), expected, q);
+for (const item of [...partners, ...specialPikachu]) {
+  const reply = localAnswer(item.nameEn);
+  assert.match(reply, /尚未公布/);
+  assert.doesNotMatch(reply, /合计|静电|地面 ×2/);
+}
+console.log('OK team form round trips, defenses and local lab answers');
 const skills: MoveCatalog = rawMoves;
 
 const seen = new Set<number>();

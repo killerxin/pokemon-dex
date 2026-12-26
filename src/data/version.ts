@@ -2,7 +2,7 @@
  * 宝可梦图鉴版本号与更新日志
  * 版本格式：主版本.次版本.修订号
  */
-export const APP_VERSION = '1.6.0';
+export const APP_VERSION = '1.6.1';
 
 export interface VersionEntry {
   version: string;
@@ -11,6 +11,15 @@ export interface VersionEntry {
 }
 
 export const CHANGELOG: VersionEntry[] = [
+  {
+    version: '1.6.1',
+    date: '2026-12-27',
+    changes: [
+      '修复实验室对全国编号、地区形态和第十世代资料的本地查询。',
+      'AI 问答不可用时回到本地资料，校验输入和响应，避免显示服务商报错原文。',
+      '融合选择支持键盘和分页，提交时不再附带本机图片。',
+    ],
+  },
   {
     version: '1.6.0',
     date: '2026-12-27',

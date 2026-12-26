@@ -4,7 +4,9 @@
  */
 
 import express from 'express';
-import { GoogleGenAI, Type } from '@google/genai';
+import { GoogleGenAI, Type, type GenerateContentParameters } from '@google/genai';
+import { randomInt } from 'node:crypto';
+import type { Pokemon } from '../src/types/pokemon.js';
 import dotenv from 'dotenv';
 
 // Load environment variables
@@ -18,6 +20,7 @@ if (apiKey && apiKey !== 'MY_GEMINI_API_KEY') {
   ai = new GoogleGenAI({
     apiKey,
     httpOptions: {
+      timeout: 60000,
       headers: {
         'User-Agent': 'aistudio-build',
       },
@@ -38,8 +41,11 @@ function isGeminiAvailable(): boolean {
   return true;
 }
 
-function handleGeminiError(err: any) {
-  const errMsg = err?.message || String(err);
+function errorText(err: unknown) {
+  return err instanceof Error ? err.message : String(err);
+}
+function handleGeminiError(err: unknown) {
+  const errMsg = errorText(err);
   if (
     errMsg.includes('429') ||
     errMsg.includes('RESOURCE_EXHAUSTED') ||
@@ -62,7 +68,7 @@ function handleGeminiError(err: any) {
   }
 }
 
-async function generateContentWithRetry(params: any, maxRetries = 3): Promise<any> {
+async function generateContentWithRetry(params: GenerateContentParameters, maxRetries = 3) {
   if (!ai) {
     throw new Error('Gemini API is not configured.');
   }
@@ -75,9 +81,9 @@ async function generateContentWithRetry(params: any, maxRetries = 3): Promise<an
     try {
       const response = await ai.models.generateContent(params);
       return response;
-    } catch (err: any) {
-      const errMsg = err?.message || String(err);
-      console.warn(`[Gemini API] Attempt ${attempt}/${maxRetries} failed:`, errMsg);
+    } catch (err) {
+      const errMsg = errorText(err);
+      console.warn('Gemini request failed, attempt', attempt, 'of', maxRetries);
 
       // If it's a client error like invalid API key, incorrect schema, or bad parameters, do not retry
       const isClientError =
@@ -88,7 +94,7 @@ async function generateContentWithRetry(params: any, maxRetries = 3): Promise<an
       }
 
       // Check if we have reached the max retries or if it's not a retryable error
-      if (attempt === maxRetries) {
+      if (attempt === maxRetries || /429|quota|RESOURCE_EXHAUSTED|AbortError|timeout/i.test(errMsg)) {
         handleGeminiError(err);
         throw err;
       }
@@ -99,11 +105,68 @@ async function generateContentWithRetry(params: any, maxRetries = 3): Promise<an
       delay *= 2; // exponential backoff
     }
   }
+  throw Error('No response');
+}
+
+// Never return SDK error bodies or user prompts to callers.
+function unavailable(res: express.Response) {
+  res.status(503).json({ error: '实验室暂时无法获取有效结果，请稍后重试。' });
+}
+function hasText(value: unknown): value is string {
+  return typeof value === 'string' && !!value.trim();
+}
+type Profile = Pick<Pokemon, 'id' | 'name' | 'nameEn' | 'ability' | 'stats' | 'types' | 'isCustom'> &
+  Partial<Pokemon>;
+function isProfile(value: unknown): value is Profile {
+  if (!value || typeof value !== 'object') return false;
+  const p = value as Partial<Profile>;
+  return (
+    Number.isSafeInteger(p.id) &&
+    hasText(p.name) &&
+    hasText(p.nameEn) &&
+    hasText(p.ability) &&
+    Array.isArray(p.types) &&
+    p.types.length > 0 &&
+    p.types.length <= 2 &&
+    p.types.every(hasText) &&
+    !!p.stats &&
+    (['hp', 'attack', 'defense', 'spAtk', 'spDef', 'speed'] as const).every((k) =>
+      Number.isFinite(p.stats?.[k]),
+    )
+  );
+}
+function generated(text: string) {
+  const { name, nameEn, types, stats, height, weight, ability, description } = JSON.parse(text);
+  const profile = {
+    id: -randomInt(1000, 2 ** 46),
+    name,
+    nameEn,
+    types,
+    stats,
+    height,
+    weight,
+    ability,
+    description,
+    isCustom: true,
+  };
+  if (!isProfile(profile) || !Number.isFinite(height) || !Number.isFinite(weight) || !hasText(description))
+    throw Error('Invalid generated profile');
+  return profile;
+}
+function validTurn(t: unknown): t is { sender: 'user' | 'oak'; text: string } {
+  if (!t || typeof t !== 'object') return false;
+  const row = t as { sender?: unknown; text?: unknown };
+  return (row.sender === 'user' || row.sender === 'oak') && hasText(row.text);
 }
 
 export const lab = express();
 lab.use(express.json({ limit: '1mb' }));
+lab.use(((err, _req, res, _next) => {
+  const status = err?.status === 413 ? 413 : 400;
+  res.status(status).json({ error: status === 413 ? '请求内容过大。' : '请求格式无效。' });
+}) satisfies express.ErrorRequestHandler);
 lab.get('/api/health', (_req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
   res.json({ status: 'ok', hasGeminiKey: !!ai });
 });
 // API Route - Professor Oak Chat
@@ -115,13 +178,13 @@ lab.post('/api/oak', async (req, res) => {
       });
     }
 
-    const { message, history = [] } = req.body;
-    if (!message) {
-      return res.status(400).json({ error: 'Message is required' });
+    const { message, history = [] } = req.body ?? {};
+    if (!hasText(message) || !Array.isArray(history) || !history.every(validTurn)) {
+      return res.status(400).json({ error: '请输入问题并检查聊天记录格式。' });
     }
 
     // Convert history to Gemini chat format
-    const chatHistory = history.map((h: any) => ({
+    const chatHistory = history.slice(-6).map((h) => ({
       role: h.sender === 'user' ? 'user' : 'model',
       parts: [{ text: h.text }],
     }));
@@ -142,10 +205,11 @@ lab.post('/api/oak', async (req, res) => {
       },
     });
 
-    res.json({ reply: response.text });
-  } catch (error: any) {
-    console.error('Error in /api/oak:', error);
-    res.status(500).json({ error: error.message || 'Error communicating with Gemini' });
+    const reply = response.text;
+    if (!hasText(reply)) return unavailable(res);
+    res.json({ reply });
+  } catch {
+    unavailable(res);
   }
 });
 
@@ -158,9 +222,9 @@ lab.post('/api/fakemon', async (req, res) => {
       });
     }
 
-    const { prompt } = req.body;
-    if (!prompt) {
-      return res.status(400).json({ error: 'Prompt is required' });
+    const { prompt } = req.body ?? {};
+    if (!hasText(prompt)) {
+      return res.status(400).json({ error: '请填写创意描述。' });
     }
 
     const systemInstruction = `You are a master Pokemon designer. You invent highly creative, balanced, and thematic fan-made Pokémon ("Fakemon") based on user suggestions.
@@ -223,15 +287,9 @@ Strictly adhere to the requested schema. Make sure the Pokemon has accurate prop
       throw new Error('Empty response from model');
     }
 
-    const pokemonData = JSON.parse(responseText.trim());
-    // Give it a unique negative id to distinguish it as an AI-generated Fakemon
-    pokemonData.id = -Math.floor(Math.random() * 100000) - 1000;
-    pokemonData.isCustom = true;
-
-    res.json(pokemonData);
-  } catch (error: any) {
-    console.error('Error in /api/fakemon:', error);
-    res.status(500).json({ error: error.message || 'Error generating Pokemon' });
+    res.json(generated(responseText));
+  } catch {
+    unavailable(res);
   }
 });
 
@@ -244,9 +302,9 @@ lab.post('/api/pokemon-fuse', async (req, res) => {
       });
     }
 
-    const { pokemonA, pokemonB } = req.body;
-    if (!pokemonA || !pokemonB) {
-      return res.status(400).json({ error: 'Both pokemonA and pokemonB are required for fusion.' });
+    const { pokemonA, pokemonB } = req.body ?? {};
+    if (!isProfile(pokemonA) || !isProfile(pokemonB)) {
+      return res.status(400).json({ error: '请提供两份完整的宝可梦资料。' });
     }
 
     const systemInstruction = `You are a master Pokemon scientist working in Professor Oak's research lab. You specialize in the revolutionary, theoretical field of Pokemon Fusion (合体/融合).
@@ -317,26 +375,20 @@ Pokemon B: ${pokemonB.name} (${pokemonB.nameEn}), Types: ${pokemonB.types.join('
       throw new Error('Empty response from model');
     }
 
-    const pokemonData = JSON.parse(responseText.trim());
-    // Give it a unique negative id to distinguish it as an AI-generated Fakemon/Fusion
-    pokemonData.id = -Math.floor(Math.random() * 100000) - 20000;
-    pokemonData.isCustom = true;
-    pokemonData.isFusion = true;
-    pokemonData.fusionParents = {
-      idA: pokemonA.id,
-      nameA: pokemonA.name,
-      isCustomA: pokemonA.isCustom,
-      imageUrlA: pokemonA.imageUrl || null,
-      idB: pokemonB.id,
-      nameB: pokemonB.name,
-      isCustomB: pokemonB.isCustom,
-      imageUrlB: pokemonB.imageUrl || null,
-    };
-
-    res.json(pokemonData);
-  } catch (error: any) {
-    console.error('Error in /api/pokemon-fuse:', error);
-    res.status(500).json({ error: error.message || 'Error fusing Pokemons' });
+    res.json({
+      ...generated(responseText),
+      isFusion: true,
+      fusionParents: {
+        idA: pokemonA.id,
+        nameA: pokemonA.name,
+        isCustomA: pokemonA.isCustom === true,
+        idB: pokemonB.id,
+        nameB: pokemonB.name,
+        isCustomB: pokemonB.isCustom === true,
+      },
+    });
+  } catch {
+    unavailable(res);
   }
 });
 
@@ -349,9 +401,9 @@ lab.post('/api/pokemon-generate-image', async (req, res) => {
       });
     }
 
-    const { pokemon } = req.body;
-    if (!pokemon) {
-      return res.status(400).json({ error: 'Pokemon data is required for image generation.' });
+    const { pokemon } = req.body ?? {};
+    if (!isProfile(pokemon) || !hasText(pokemon?.description)) {
+      return res.status(400).json({ error: '请提供完整的宝可梦资料。' });
     }
 
     const { name, nameEn, types, description, ability } = pokemon;
@@ -372,9 +424,6 @@ lab.post('/api/pokemon-generate-image', async (req, res) => {
 
     // Try High-Quality Image Generation (gemini-3.1-flash-image) first
     try {
-      console.log(
-        `Generating image for ${name} (${nameEn}) with prompt: ${prompt} using gemini-3.1-flash-image`,
-      );
       const response = await generateContentWithRetry({
         model: 'gemini-3.1-flash-image',
         contents: {
@@ -395,17 +444,15 @@ lab.post('/api/pokemon-generate-image', async (req, res) => {
       if (response && response.candidates && response.candidates[0]?.content?.parts) {
         for (const part of response.candidates[0].content.parts) {
           if (part.inlineData && part.inlineData.data) {
-            dataUrl = `data:image/png;base64,${part.inlineData.data}`;
+            const mime = part.inlineData.mimeType ?? 'image/png';
+            if (!['image/png', 'image/webp', 'image/jpeg'].includes(mime)) continue;
+            dataUrl = 'data:' + mime + ';base64,' + part.inlineData.data;
             break;
           }
         }
       }
-    } catch (geminiError: any) {
-      lastErrorMsg = geminiError.message || JSON.stringify(geminiError);
-      console.warn(
-        'High-quality image generation failed, trying gemini-3.1-flash-lite-image fallback:',
-        lastErrorMsg,
-      );
+    } catch (geminiError) {
+      lastErrorMsg = errorText(geminiError);
     }
 
     // Fallback to gemini-3.1-flash-lite-image if high-quality failed or didn't return data
@@ -431,14 +478,15 @@ lab.post('/api/pokemon-generate-image', async (req, res) => {
         if (response && response.candidates && response.candidates[0]?.content?.parts) {
           for (const part of response.candidates[0].content.parts) {
             if (part.inlineData && part.inlineData.data) {
-              dataUrl = `data:image/png;base64,${part.inlineData.data}`;
+              const mime = part.inlineData.mimeType ?? 'image/png';
+              if (!['image/png', 'image/webp', 'image/jpeg'].includes(mime)) continue;
+              dataUrl = 'data:' + mime + ';base64,' + part.inlineData.data;
               break;
             }
           }
         }
-      } catch (geminiError: any) {
-        lastErrorMsg = geminiError.message || JSON.stringify(geminiError);
-        console.error('Gemini image fallback also failed:', lastErrorMsg);
+      } catch (geminiError) {
+        lastErrorMsg = errorText(geminiError);
       }
     }
 
@@ -449,17 +497,13 @@ lab.post('/api/pokemon-generate-image', async (req, res) => {
         lastErrorMsg.includes('limit') ||
         lastErrorMsg.includes('billing')
       ) {
-        return res.status(402).json({
-          error:
-            'AI原画熔铸炉需要「高级/付费」API密钥。当前使用的是免费版密钥，每日图片生成配额为0。请点击右上角「设置 (Settings) > 密钥管理 (Secrets)」选择或绑定已开启计费的付费 API Key。暂未配置的话，您依然可以完美保存并查看该宝可梦！',
-        });
+        return res.status(429).json({ error: '暂时无法生成立绘，请稍后重试或检查服务端配额。' });
       }
       throw new Error(lastErrorMsg || 'Could not generate image from Gemini image models.');
     }
 
     res.json({ imageUrl: dataUrl });
-  } catch (error: any) {
-    console.error('Error in /api/pokemon-generate-image:', error);
-    res.status(500).json({ error: error.message || 'Failed to generate image' });
+  } catch {
+    unavailable(res);
   }
 });

@@ -36,6 +36,9 @@ const checkSize = async (label) => {
   if (overflow > 1) errors.push('Overflow ' + label + ' ' + overflow);
 };
 try {
+  // This suite checks offline answers and must never call a configured AI provider.
+  await p.route('**/api/health', (route) => route.fulfill({ json: { status: 'ok', hasGeminiKey: false } }));
+  await p.route('**/api/oak', (route) => route.abort());
   await p.goto(origin);
   await visible('.poke-tile');
   await p.evaluate(() =>

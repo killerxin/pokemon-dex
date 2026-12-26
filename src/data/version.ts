@@ -2,7 +2,7 @@
  * 宝可梦图鉴版本号与更新日志
  * 版本格式：主版本.次版本.修订号
  */
-export const APP_VERSION = '1.5.0';
+export const APP_VERSION = '1.6.0';
 
 export interface VersionEntry {
   version: string;
@@ -11,6 +11,15 @@ export interface VersionEntry {
 }
 
 export const CHANGELOG: VersionEntry[] = [
+  {
+    version: '1.6.0',
+    date: '2026-12-27',
+    changes: [
+      '战术阵容可添加和切换独立形态，兼容已有队伍。',
+      '点击队员可按队伍顺序查看详情，支持查看 18 种属性的防守倍率。',
+      '打卡手账保留同伴当时的形态。',
+    ],
+  },
   {
     version: '1.5.0',
     date: '2026-12-27',

@@ -2056,7 +2056,6 @@ nav small {
 #center-details select, #center-details textarea { font-size:16px; }
 #center-details select { min-height:44px; }
 #oak > div,
-#team-builder-panel > div,
 #center-details {
   min-width: 0;
   overflow-wrap: anywhere;
@@ -2080,7 +2079,6 @@ nav small {
   background: var(--soft) !important;
 }
 @media (max-width: 600px) {
-  #team-builder-panel,
   #oak > div,
   #pokemon-center-passport .p-6,
   #pokemon-center-passport .p-5 {
@@ -2175,7 +2173,7 @@ nav small {
     font-size: 11px;
   }
 }
-.module :is(#team-builder-panel, #pokemon-center-passport, #oak) input {
+.module :is(#pokemon-center-passport, #oak) input {
   font-size: 16px;
 }
 @media (hover: none) {

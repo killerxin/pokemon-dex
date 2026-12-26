@@ -18,7 +18,9 @@ import {
   ExternalLink
 } from 'lucide-react';
 import { useSaved } from '../utils/storage';
-import { Pokemon } from '../types/pokemon';
+import { species } from '../data/pokemon';
+import { memberView, type TeamMember } from '../utils/collections';
+import { Art } from './PokemonCard';
 import { getPokemonImageUrl } from '../utils/pokemonImage';
 
 // Define the Center location data structure
@@ -45,6 +47,7 @@ interface CheckInRecord {
   date: string;
   note: string;
   companionPokeId?: number;
+  companionFormId?: TeamMember['formId'];
   rating: number;
 }
 
@@ -332,7 +335,9 @@ function restoreCheckIns(saved: Record<string, CheckInRecord>) {
   ));
 }
 
-export function PokemonCenterMap({ team = [], isShinyMode = false }: { team?: Pokemon[]; isShinyMode?: boolean }) {
+export function PokemonCenterMap({
+  team = [], custom = [], isShinyMode = false,
+}: { team?: TeamMember[]; custom?: TeamMember[]; isShinyMode?: boolean }) {
   const [chosenCenter, setSelectedCenter] = useState<PokemonCenterLocation>(POKEMON_CENTERS[0]);
 
   // Search and Filter states
@@ -371,6 +376,7 @@ export function PokemonCenterMap({ team = [], isShinyMode = false }: { team?: Po
       date: new Date().toLocaleDateString('zh-CN', { year: 'numeric', month: '2-digit', day: '2-digit' }),
       note: checkInNote.trim(),
       companionPokeId: checkInCompanion,
+      companionFormId: team.find((m) => m.id === checkInCompanion)?.formId,
       rating: checkInRating
     };
 
@@ -393,7 +399,12 @@ export function PokemonCenterMap({ team = [], isShinyMode = false }: { team?: Po
     }
   };
 
-  const isCheckedIn = !!checkIns[selectedCenter.id];
+  const record = checkIns[selectedCenter.id];
+  const isCheckedIn = !!record;
+  const companionId = record?.companionPokeId ?? 25;
+  const base = species.get(companionId) ?? custom.find((p) => p.id === companionId)
+    ?? team.find((member) => member.id === companionId);
+  const companion = base && memberView({ ...base, formId: record?.companionFormId });
   const totalCheckedInCount = POKEMON_CENTERS.filter(c=>checkIns[c.id]).length;
 
   return (
@@ -692,7 +703,7 @@ export function PokemonCenterMap({ team = [], isShinyMode = false }: { team?: Po
                         {team && team.length > 0 ? (
                           team.map((poke, idx) => (
                             <option key={`${poke.id}-${idx}`} value={poke.id}>
-                              【战队同伴】{poke.name}
+                              【战队同伴】{memberView(poke).name}
                             </option>
                           ))
                         ) : (
@@ -751,12 +762,13 @@ export function PokemonCenterMap({ team = [], isShinyMode = false }: { team?: Po
                   <div className="w-[150px] bg-slate-50 border border-gray-200 p-2 pb-5 flex flex-col items-center shadow-md rounded-md mx-auto md:mx-0">
                     <div className="relative w-full aspect-square bg-gradient-to-tr from-indigo-100 via-sky-50 to-white rounded-sm overflow-hidden border border-gray-200 flex items-center justify-center p-1">
                       {/* Companion Pokemon Image */}
-                      <img
-                        src={getPokemonImageUrl(checkIns[selectedCenter.id].companionPokeId || 25, isShinyMode)}
-                        alt="Companion"
-                        referrerPolicy="no-referrer"
-                        className="h-24 w-24 object-contain filter drop-shadow-md z-10"
-                      />
+                      <div className="journal-companion h-24 w-24 drop-shadow-md">
+                        {companion ? (
+                          <Art p={companion.p} form={companion.variant} shiny={isShinyMode} priority />
+                        ) : (
+                          <img src="/ball.svg" alt="同伴资料暂不可用" className="h-full w-full" />
+                        )}
+                      </div>
                       {/* Little cute photoprint badge */}
                       <span className="absolute bottom-1 right-1 bg-white/80 text-[7px] font-extrabold text-indigo-600 px-1 py-0.5 rounded-sm">
                         CAM POSE
@@ -764,7 +776,7 @@ export function PokemonCenterMap({ team = [], isShinyMode = false }: { team?: Po
                     </div>
                     {/* Polaroid signature caption */}
                     <span className="text-[10px] font-black text-gray-500 font-serif mt-3 text-center tracking-wider truncate w-full">
-                      旅行同伴
+                      {companion?.name ?? '旅行同伴'}
                     </span>
                   </div>
 

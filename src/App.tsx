@@ -25,7 +25,7 @@ import {
   RotateCcw,
   ArrowUp,
 } from 'lucide-react';
-import { restoreCustom, restoreTeam } from './utils/collections';
+import { memberView, restoreCustom, restoreTeam, updateTeam, type TeamMember } from './utils/collections';
 import { TYPE_MAP, regions, type Entry } from './data/pokemon';
 import {
   modes,
@@ -34,6 +34,7 @@ import {
   detailSequence,
   dexNumber,
   rowKey,
+  type BattleForm,
   type Selection,
   type DexForm,
 } from './data/dex';
@@ -158,7 +159,7 @@ export default function App() {
   const [list, setList] = useSaved('list_view', false);
   const [favorites, setFavorites] = useSaved<Entry['id'][]>('favorites', []);
   const [custom, setCustom] = useSaved<Pokemon[]>('custom_pokemons', [], restoreCustom);
-  const [team, setTeam] = useSaved<Pokemon[]>('team', [], restoreTeam);
+  const [team, setTeam] = useSaved<TeamMember[]>('team', [], restoreTeam);
   const [gen, setGen] = useState(0),
     [sort, setSort] = useState(0);
   const [form, setForm] = useState<keyof typeof special>('all'),
@@ -260,13 +261,15 @@ export default function App() {
       });
     // A single exact search is a starting point. Keep the mode and all other filters.
     const rows =
-      tab !== 'dex'
-        ? national()
-        : query.trim() && results.length === 1
-          ? filterDex({ query: '', gen, dex, types, form, sort, liked, favorites, custom })
-          : results;
+      tab === 'team'
+        ? team.map(memberView)
+        : tab !== 'dex'
+          ? national()
+          : query.trim() && results.length === 1
+            ? filterDex({ query: '', gen, dex, types, form, sort, liked, favorites, custom })
+            : results;
     return detailSequence(selected, rows, national);
-  }, [selected, tab, results, query, gen, dex, types, form, sort, liked, favorites, custom]);
+  }, [selected, tab, results, query, gen, dex, types, form, sort, liked, favorites, custom, team]);
   const selectedKey = selected && rowKey(selected.p, selected.variant);
   // Removing a favorite should stay within the filtered list. A detail page
   // reached through an evolution or form link may not be part of that list.
@@ -285,17 +288,8 @@ export default function App() {
     observer.observe(anchor.current);
     return () => observer.disconnect();
   }, [count, results.length, tab]);
-  const toggleTeam = (p: Pokemon) => {
-    if (team.some((q) => q.id === p.id)) {
-      setTeam(team.filter((q) => q.id !== p.id));
-      return;
-    }
-    if (team.length >= 6) {
-      notify('队伍已满，请先移除一位成员');
-      return;
-    }
-    setTeam([...team, p]);
-  };
+  const toggleTeam = (p: Pokemon, variant?: BattleForm) =>
+    setTeam((current) => updateTeam(current, p, variant));
   const navLinks = nav.map(([k, label, Icon]) => (
     <a
       key={k}
@@ -562,12 +556,14 @@ export default function App() {
                 <Team
                   team={team}
                   isShinyMode={shiny}
+                  pixel={pixel}
+                  open={open}
                   onRemoveFromTeam={(id) => setTeam((t) => t.filter((p) => p.id !== id))}
                   onClearTeam={() => setTeam([])}
                 />
               )}
               {(tab === 'quiz' || tab === 'cry') && <Quiz key={tab} sound={tab === 'cry'} />}
-              {tab === 'map' && <MapView team={team} isShinyMode={shiny} />}
+              {tab === 'map' && <MapView team={team} custom={custom} isShinyMode={shiny} />}
               {tab === 'lab' && (
                 <Lab
                   customPokemons={custom}
@@ -592,6 +588,7 @@ export default function App() {
             edition={editions.find(([id]) => id === dex)?.[1]}
             team={team}
             toggleTeam={toggleTeam}
+            browsingTeam={tab === 'team'}
             favorite={favorites.includes(selectedKey)}
             toggleFavorite={() => toggle(selectedKey)}
             afterRemoval={

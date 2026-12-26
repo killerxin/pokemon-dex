@@ -1,4 +1,5 @@
 import { species, TYPE_MAP } from '../data/pokemon';
+import { battleForms, displayNames, rowKey, type BattleForm } from '../data/dex';
 import type { Pokemon, PokemonStats } from '../types/pokemon';
 
 const stats: (keyof PokemonStats)[] = ['hp', 'attack', 'defense', 'spAtk', 'spDef', 'speed'];
@@ -43,7 +44,7 @@ export function isCustomPokemon(value: unknown): value is Pokemon & { isCustom: 
   }
   return true;
 }
-function unique(list: Pokemon[]) {
+function unique<T extends Pokemon>(list: T[]) {
   const seen = new Set<number>();
   return list.filter((p) => {
     if (seen.has(p.id)) return false;
@@ -52,11 +53,35 @@ function unique(list: Pokemon[]) {
   });
 }
 export const restoreCustom = (saved: Pokemon[]) => unique(saved.filter(isCustomPokemon));
-export const restoreTeam = (saved: Pokemon[]) =>
+// Keep the existing species ID and storage key. A form is a selection, not a
+// second team member. Do not trust stale types or stats stored by older builds.
+export type TeamMember = Pokemon & { formId?: BattleForm['id'] };
+export function memberView(member: TeamMember) {
+  const p = species.get(member.id) ?? member;
+  const variant = member.formId == null ? undefined : battleForms(p).find((f) => f.id === member.formId);
+  return {
+    p,
+    variant,
+    key: rowKey(p, variant),
+    name: displayNames(p, variant).full,
+    types: variant?.types ?? p.types,
+    stats: variant?.stats ?? p.stats,
+  };
+}
+export function updateTeam(team: TeamMember[], p: Pokemon, variant?: BattleForm): TeamMember[] {
+  const existing = team.find((m) => m.id === p.id);
+  const member = variant ? { ...p, formId: variant.id } : p;
+  if (!existing) return team.length < 6 ? [...team, member] : team;
+  if (existing.formId === variant?.id) return team.filter((m) => m.id !== p.id);
+  return team.map((m) => (m.id === p.id ? member : m));
+}
+export const restoreTeam = (saved: TeamMember[]) =>
   unique(
-    saved.flatMap((p) => {
+    saved.flatMap<TeamMember>((p) => {
       if (isCustomPokemon(p)) return [p];
       const match = species.get(p?.id);
-      return match ? [match] : [];
+      if (!match) return [];
+      const variant = memberView(p).variant;
+      return [variant ? { ...match, formId: variant.id } : match];
     }),
   ).slice(0, 6);

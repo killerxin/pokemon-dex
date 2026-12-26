@@ -1,12 +1,19 @@
 import { memo, useMemo, useRef, useState } from 'react';
 import { ArrowLeftRight, Search } from 'lucide-react';
 import { POKEMON_LIST, numberOf, preview, species } from '../data/pokemon';
-import { displayNames, filterDex, normalizeName, optionsFor, type DexForm } from '../data/dex';
+import {
+  battleForms,
+  displayNames,
+  filterDex,
+  normalizeName,
+  type DexForm,
+  type BattleForm,
+} from '../data/dex';
 import { Art, TypeChip, tint } from './PokemonCard';
 import type { Pokemon, PokemonStats } from '../types/pokemon';
 
 type Side = 0 | 1;
-type Choice = { p: Pokemon; variant?: Exclude<DexForm, { kind: 'winds' }> };
+type Choice = { p: Pokemon; variant?: BattleForm };
 type Pair = [Choice, Choice];
 const sideNames = ['左侧', '右侧'] as const;
 const labels = {
@@ -149,7 +156,7 @@ export default function Compare({
       <div className="compare-pair">
         {[a, b].map(({ p, variant }, i) => {
           const types = variant?.types ?? p.types;
-          const forms = optionsFor(p).filter((f) => f.kind !== 'winds');
+          const forms = battleForms(p);
           const label = sideNames[i],
             name = displayNames(p, variant).full;
           return (

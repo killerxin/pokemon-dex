@@ -3,7 +3,15 @@ import { X, ExternalLink, Plus, Check, Sparkles, ChevronLeft, ChevronRight, Hear
 import { entryNumber, regions, preview, type Entry, getTypeWeaknesses, TYPE_MAP } from '../data/pokemon';
 import type { Pokemon } from '../types/pokemon';
 import { stopCry } from '../utils/pokemonImage';
-import { optionsFor, displayNames, type DexForm, type Selection, type detailSequence } from '../data/dex';
+import {
+  optionsFor,
+  displayNames,
+  type BattleForm,
+  type DexForm,
+  type Selection,
+  type detailSequence,
+} from '../data/dex';
+import type { TeamMember } from '../utils/collections';
 import { abilityDescriptions, profileOf } from '../data/profileLookup';
 import type { Profile } from '../types/records';
 import { Art, TypeChip, tint, Cry } from './PokemonCard';
@@ -20,8 +28,9 @@ type Props = {
   edition?: string;
   open: (p: Entry, variant?: DexForm) => void;
   close: () => void;
-  team: Pokemon[];
-  toggleTeam: (p: Pokemon) => void;
+  team: TeamMember[];
+  toggleTeam: (p: Pokemon, variant?: BattleForm) => void;
+  browsingTeam: boolean;
   favorite: boolean;
   toggleFavorite: () => void;
   afterRemoval?: Selection | null;
@@ -38,6 +47,7 @@ export default function Detail({
   close,
   team,
   toggleTeam,
+  browsingTeam,
   favorite,
   toggleFavorite,
   afterRemoval,
@@ -92,7 +102,9 @@ export default function Detail({
     weight = known?.weight ?? p.weight;
   const traits = known?.abilities ?? abilities;
   const stats = preview(p) || special ? null : (known?.stats ?? p.stats);
-  const inTeam = team.some((q) => q.id === p.id);
+  const member = team.find((q) => q.id === p.id);
+  const inTeam = !!member && member.formId === variant?.id;
+  const fullTeam = !member && team.length >= 6;
   const matchups = Object.entries(getTypeWeaknesses(types))
     .filter(([, v]) => v !== 1)
     .sort((a, b) => b[1] - a[1]);
@@ -350,19 +362,28 @@ export default function Detail({
                 </p>
               )}
               <div className="sheet-end">
-                {!preview(p) && (
+                {!preview(p) && variant?.kind !== 'winds' && (
                   <button
                     className="primary"
-                    disabled={!inTeam && team.length >= 6}
-                    onClick={() => toggleTeam(p)}
+                    disabled={fullTeam}
+                    onClick={() => {
+                      toggleTeam(p, variant);
+                      if (inTeam && browsingTeam) {
+                        const successor = next ?? previous;
+                        if (successor) visit(successor, true);
+                        else close();
+                      }
+                    }}
                   >
                     {inTeam ? <Check size={18} /> : <Plus size={18} />}
                     {inTeam
                       ? '移出队伍'
-                      : team.length >= 6
+                      : fullTeam
                         ? '队伍已满'
-                        : variant
-                          ? '以基础形态加入队伍'
+                        : member
+                          ? variant
+                            ? '替换为当前形态'
+                            : '替换为基础形态'
                           : '加入队伍'}
                   </button>
                 )}

@@ -9,7 +9,9 @@ import { profileOf } from '../src/data/profileLookup';
 import rawMoves from '../src/data/skills.json';
 import type { Learnsets, MoveCatalog } from '../src/types/records';
 import { APP_VERSION, CHANGELOG } from '../src/data/version';
-import { restoreCustom, restoreTeam } from '../src/utils/collections';
+import { restoreCustom, restoreTeam, updateTeam, memberView } from '../src/utils/collections';
+import { analyzeTeam } from '../src/data/team';
+import { battleForms } from '../src/data/dex';
 
 const pkg = JSON.parse(readFileSync('package.json', 'utf8'));
 const lock = JSON.parse(readFileSync('package-lock.json', 'utf8'));
@@ -34,6 +36,39 @@ assert.deepEqual(restoreTeam([invalid, fan, fan, POKEMON_LIST[24], POKEMON_LIST[
   POKEMON_LIST[24],
 ]);
 assert.equal(restoreTeam(POKEMON_LIST.slice(0, 10)).length, 6);
+const charizard = POKEMON_LIST[5],
+  vulpix = POKEMON_LIST[36];
+const megaX = battleForms(charizard).find((f) => f.id === 10034)!;
+const alola = battleForms(vulpix).find((f) => f.id === 10103)!;
+const firstTeam = updateTeam([], charizard, megaX);
+const formTeam = updateTeam(firstTeam, vulpix, alola);
+assert.deepEqual(memberView(restoreTeam([{ ...formTeam[1], types: ['Fire'] }])[0]).types, ['Ice']);
+assert.deepEqual(restoreTeam([{ ...charizard, formId: alola.id }]), [charizard]);
+assert.deepEqual(restoreTeam([{ ...POKEMON_LIST[24], formId: 'windychu' }]), [POKEMON_LIST[24]]);
+assert.deepEqual(updateTeam(formTeam, vulpix, alola), firstTeam);
+const full = updateTeam(POKEMON_LIST.slice(0, 6), charizard, megaX);
+assert.equal(full.length, 6);
+assert.equal(full[5].formId, 10034);
+assert.deepEqual(updateTeam(full, vulpix, alola), full);
+const analysis = analyzeTeam(formTeam);
+assert.equal(analysis.defense.length, 18);
+assert.deepEqual(analysis.defense.find((row) => row.type === 'Rock')?.values, [2, 2]);
+assert.deepEqual(
+  analysis.shared.map((r) => r.type),
+  ['Rock'],
+);
+assert.deepEqual(
+  analysis.averages.map((item) => item.value),
+  [58, 86, 76, 90, 75, 83],
+);
+const basic = analyzeTeam(updateTeam(formTeam, charizard));
+assert.deepEqual(basic.defense.find((row) => row.type === 'Rock')?.values, [4, 2]);
+assert.deepEqual(basic.defense.find((row) => row.type === 'Ground')?.values, [0, 1]);
+for (const p of POKEMON_LIST)
+  for (const f of battleForms(p)) {
+    const roundTrip = restoreTeam(updateTeam([], p, f));
+    assert.equal(memberView(roundTrip[0]).variant?.id, f.id);
+  }
 console.log('OK version', APP_VERSION, 'and legacy team validation');
 const skills: MoveCatalog = rawMoves;
 

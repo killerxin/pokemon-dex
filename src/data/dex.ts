@@ -38,7 +38,8 @@ type Dynamax = {
   types: string[];
   stats: PokemonStats;
 };
-export type DexForm = KnownForm | AnnouncedForm | Dynamax;
+export type BattleForm = KnownForm | Dynamax;
+export type DexForm = BattleForm | AnnouncedForm;
 const roster = new Set(dynamaxRoster);
 export function dynamaxOf(p: Entry): Dynamax | undefined {
   if (preview(p) || p.isCustom || !roster.has(p.id)) return;
@@ -50,6 +51,7 @@ export function optionsFor(p: Entry): DexForm[] {
   const order = ['mega', 'gmax', 'dmax', 'regional', 'winds', 'other'];
   return choices.sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind));
 }
+export const battleForms = (p: Entry) => optionsFor(p).filter((f) => f.kind !== 'winds');
 const source = 'https://www.pokemon.co.jp/ex/winds_waves/sc/pokemon/202602_04/';
 export const specialPikachu: AnnouncedForm[] = [
   {

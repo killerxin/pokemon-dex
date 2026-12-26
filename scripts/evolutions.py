@@ -106,4 +106,3 @@ write('evolutions.json',[[*key,methods] for key,methods in edges.items()])
 roster={int(m['pokemon_id']) for m in rows('pokemon_moves') if m['version_group_id']=='20' and int(m['pokemon_id'])<=898}
 write('dynamax.json', sorted(roster-{888,889,890}))
 print(len(edges), 'evolution paths;',len(roster-{888,889,890}),'Sword/Shield Dynamax candidates')
-

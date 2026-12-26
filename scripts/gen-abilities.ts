@@ -97,7 +97,7 @@ async function main() {
       if (abilMap[id]) return;
       const j = await fetchJson(`https://pokeapi.co/api/v2/pokemon/${id}`);
       if (!j) return;
-      const list = (j.abilities || []).map((a: any) => ({ slug: a.ability.name, isHidden: !!a.is_hidden }));
+      const list: {slug: string; isHidden:boolean}[] = (j.abilities || []).map((a: any) => ({ slug: a.ability.name, isHidden: !!a.is_hidden }));
       abilMap[id] = list;
       list.forEach(a => slugSet.add(a.slug));
     });

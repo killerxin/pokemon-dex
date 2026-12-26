@@ -5,13 +5,42 @@ import { detail, matchesName, search, csImage } from '../services/cards';
 import { POKEMON_LIST, partners, TYPE_MAP, total, getTypeWeaknesses } from '../src/data/pokemon';
 import { formsOf, editions, dexNumber, filterDex, specialPikachu } from '../src/data/dex';
 import { familyOf } from '../src/data/evolutionPaths';
-import profiles from '../src/data/profiles.json';
-import skills from '../src/data/skills.json';
+import { profileOf } from '../src/data/profileLookup';
+import rawMoves from '../src/data/skills.json';
+import type { Learnsets, MoveCatalog } from '../src/types/records';
+import { APP_VERSION, CHANGELOG } from '../src/data/version';
+import { restoreCustom, restoreTeam } from '../src/utils/collections';
+
+const pkg = JSON.parse(readFileSync('package.json', 'utf8'));
+const lock = JSON.parse(readFileSync('package-lock.json', 'utf8'));
+const log = readFileSync('CHANGELOG.md', 'utf8');
+for (const version of [pkg.version, lock.version, lock.packages[''].version, CHANGELOG[0].version])
+  assert.equal(version, APP_VERSION);
+assert.equal(
+  log.split('\n').find((line) => line.startsWith('## ')),
+  '## v' + APP_VERSION + ' (' + CHANGELOG[0].date + ')',
+);
+assert.ok(
+  readFileSync('README.md', 'utf8')
+    .split('\n')[0]
+    .endsWith(' ' + APP_VERSION),
+);
+assert.equal(CHANGELOG.length, new Set(CHANGELOG.map((entry) => entry.version)).size);
+const fan = { ...POKEMON_LIST[0], isCustom: true, id: -1234, name: '测试伙伴' };
+const invalid = { ...fan, id: -1235, types: ['未知'] };
+assert.deepEqual(restoreCustom([invalid, fan, fan]), [fan]);
+assert.deepEqual(restoreTeam([invalid, fan, fan, POKEMON_LIST[24], POKEMON_LIST[24]]), [
+  fan,
+  POKEMON_LIST[24],
+]);
+assert.equal(restoreTeam(POKEMON_LIST.slice(0, 10)).length, 6);
+console.log('OK version', APP_VERSION, 'and legacy team validation');
+const skills: MoveCatalog = rawMoves;
 
 const seen = new Set<number>();
 for (const file of readdirSync('public/data')) {
   if (!file.startsWith('moves-')) continue;
-  const shard = JSON.parse(readFileSync('public/data/' + file, 'utf8'));
+  const shard: Record<string, Learnsets> = JSON.parse(readFileSync('public/data/' + file, 'utf8'));
   for (const [id, games] of Object.entries(shard)) {
     assert.equal(file, 'moves-' + Math.floor(Number(id) / 25) + '.json');
     for (const [game, moves] of Object.entries(games)) {
@@ -31,7 +60,7 @@ const imgs: string[] = [];
 for (const [i, p] of POKEMON_LIST.entries()) {
   const { id } = p;
   assert.equal(id, i + 1);
-  assert.ok(p.name && p.nameEn && total(p) > 0 && seen.has(id) && profiles.extras[id][1]);
+  assert.ok(p.name && p.nameEn && total(p) > 0 && seen.has(id) && profileOf(id)?.[1]);
   assert.ok(p.types.length > 0 && p.types.every((t) => TYPE_MAP[t]));
   for (const folder of ['art', 'pixel', 'shiny', 'pixel-shiny'])
     imgs.push(folder + '/' + id + (folder.startsWith('pixel') ? '.png' : '.webp'));
@@ -48,7 +77,7 @@ for (const [i, p] of POKEMON_LIST.entries()) {
       imgs.push('forms/' + f.id + '.png');
     } else {
       assert.ok(f.types.length && f.types.every((t) => TYPE_MAP[t]));
-      assert.ok(f.generation >= p.generation && f.generation < 10);
+      assert.ok(p.generation && f.generation >= p.generation && f.generation < 10);
       imgs.push('forms/' + f.id + '.webp');
     }
   }
@@ -269,7 +298,7 @@ try {
   assert.equal(result.list[0].image, undefined);
   const actual = await detail(25, 'TC', 'M-P:201');
   assert.equal(actual.hp, 190);
-  assert.match(actual.description, /打雷/);
+  assert.match(actual.description ?? '', /打雷/);
   assert.equal((await detail(25, 'TC', 'M-P:205')).hp, undefined);
   await assert.rejects(detail(25, 'TC', 'M-P:098'));
   globalThis.fetch = async () => new Response('temporary', { status: 503 });

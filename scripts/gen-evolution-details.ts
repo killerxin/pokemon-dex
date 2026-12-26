@@ -25,13 +25,6 @@ const ITEM_ZH: Record<string, string> = {
   'linking-cord': '联系绳',
 };
 
-const TRIGGER_ZH: Record<string, string> = {
-  'level-up': '等级提升', 'use-item': '使用道具', 'trade': '通信交换',
-  'shed': '脱壳', 'spin': '旋转', 'tower-of-darkness': '恶之塔',
-  'tower-of-waters': '水之塔', 'take-damage': '受伤', 'agile-style': '敏捷流派',
-  'strong-style': '强力流派', 'recoil': '反冲', 'other': '特殊方式',
-};
-
 async function fetchJson(url: string): Promise<any> {
   for (let a = 0; a <= 3; a++) {
     try {

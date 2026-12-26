@@ -2,7 +2,7 @@
  * 宝可梦图鉴版本号与更新日志
  * 版本格式：主版本.次版本.修订号
  */
-export const APP_VERSION = '1.3.0';
+export const APP_VERSION = '1.3.1';
 
 export interface VersionEntry {
   version: string;
@@ -11,6 +11,11 @@ export interface VersionEntry {
 }
 
 export const CHANGELOG: VersionEntry[] = [
+  {
+    version: '1.3.1',
+    date: '2026-12-27',
+    changes: ['启用严格类型检查和版本一致性校验', '修复旧存档、打卡地点筛选和招式加载失败的处理'],
+  },
   {
     version: '1.3.0',
     date: '2026-12-26',

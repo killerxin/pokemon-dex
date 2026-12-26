@@ -3,26 +3,18 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useState, useRef, useEffect } from 'react';
-import { motion, AnimatePresence } from 'motion/react';
+import React, { useState } from 'react';
 import {
   MapPin,
   Compass,
   CheckCircle2,
-  Navigation,
   Calendar,
-  Edit3,
   Camera,
   Search,
   Sparkles,
-  ChevronRight,
-  Info,
   Globe,
-  Plane,
-  Train,
   Plus,
   Trash2,
-  AlertCircle,
   ExternalLink
 } from 'lucide-react';
 import { useSaved } from '../utils/storage';
@@ -332,30 +324,22 @@ const POKEMON_CENTERS: PokemonCenterLocation[] = [
   }
 ];
 
-// Simple Mercator-like projection for the subset of worldwide coordinates
-// Lng ranges from -85 to 150 (width span = 235)
-// Lat ranges from -5 to 55 (height span = 60)
-const getProjection = (lat: number, lng: number) => {
-  const x = ((lng + 85) / 235) * 100;
-  const y = 100 - ((lat + 5) / 60) * 100;
-  return {
-    x: Math.min(95, Math.max(5, x)),
-    y: Math.min(95, Math.max(5, y))
-  };
-};
+function restoreCheckIns(saved: Record<string, CheckInRecord>) {
+  return Object.fromEntries(Object.entries(saved).filter(([, entry])=>
+    entry && typeof entry.date === 'string' && typeof entry.note === 'string' &&
+    Number.isInteger(entry.rating) && entry.rating >= 1 && entry.rating <= 5 &&
+    (entry.companionPokeId == null || Number.isSafeInteger(entry.companionPokeId))
+  ));
+}
 
 export function PokemonCenterMap({ team = [], isShinyMode = false }: { team?: Pokemon[]; isShinyMode?: boolean }) {
-  // Tab State: 'list' (details, logs) or 'radar' (visual map)
-  const [activeSubTab, setActiveSubTab] = useState<'info' | 'map'>('info');
-
-  // Selected Pokemon Center
-  const [selectedCenter, setSelectedCenter] = useState<PokemonCenterLocation>(POKEMON_CENTERS[0]);
+  const [chosenCenter, setSelectedCenter] = useState<PokemonCenterLocation>(POKEMON_CENTERS[0]);
 
   // Search and Filter states
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedRegion, setSelectedRegion] = useState<string>('all');
 
-  const [checkIns,setCheckIns]=useSaved<Record<string,CheckInRecord>>('center_checkins',{});
+  const [checkIns,setCheckIns]=useSaved<Record<string,CheckInRecord>>('center_checkins',{},restoreCheckIns);
   // Current check-in edit form state
   const [checkInNote, setCheckInNote] = useState('');
   const [checkInCompanion, setCheckInCompanion] = useState<number>(
@@ -363,6 +347,22 @@ export function PokemonCenterMap({ team = [], isShinyMode = false }: { team?: Po
   );
   const [checkInRating, setCheckInRating] = useState<number>(5);
   const [showCheckInForm, setShowCheckInForm] = useState(false);
+
+  const query = searchQuery.trim().toLowerCase();
+  const filteredCenters = POKEMON_CENTERS.filter(center =>
+    (selectedRegion === 'all' || center.region === selectedRegion) &&
+    [center.name, center.city, center.nameEn, center.regionZh].some(text => text.toLowerCase().includes(query))
+  );
+  // An open journal stays attached to the original location while searching.
+  const selectedCenter = showCheckInForm || filteredCenters.includes(chosenCenter)
+    ? chosenCenter : filteredCenters[0] ?? chosenCenter;
+
+  const closeDraft = () => {
+    setShowCheckInForm(false);
+    setCheckInNote('');
+    setCheckInRating(5);
+    setCheckInCompanion(team[0]?.id ?? 25);
+  };
 
   // Handle new check-in submission
   const handleAddCheckIn = (e: React.FormEvent) => {
@@ -379,9 +379,7 @@ export function PokemonCenterMap({ team = [], isShinyMode = false }: { team?: Po
       [selectedCenter.id]: newRecord
     }));
 
-    // Reset and close form
-    setCheckInNote('');
-    setShowCheckInForm(false);
+    closeDraft();
   };
 
   // Handle remove check-in
@@ -395,19 +393,8 @@ export function PokemonCenterMap({ team = [], isShinyMode = false }: { team?: Po
     }
   };
 
-  // Filter Centers based on query and region
-  const filteredCenters = POKEMON_CENTERS.filter(center => {
-    const matchesQuery =
-      center.name.includes(searchQuery) ||
-      center.city.includes(searchQuery) ||
-      center.nameEn.toLowerCase().includes(searchQuery.toLowerCase());
-    
-    const matchesRegion = selectedRegion === 'all' || center.region === selectedRegion;
-    return matchesQuery && matchesRegion;
-  });
-
   const isCheckedIn = !!checkIns[selectedCenter.id];
-  const totalCheckedInCount = Object.keys(checkIns).length;
+  const totalCheckedInCount = POKEMON_CENTERS.filter(c=>checkIns[c.id]).length;
 
   return (
     <div className="bg-white rounded-3xl border border-gray-100 shadow-xs overflow-hidden flex flex-col lg:flex-row min-h-[680px]" id="pokemon-center-passport">
@@ -463,10 +450,12 @@ export function PokemonCenterMap({ team = [], isShinyMode = false }: { team?: Po
               { id: 'Japan', label: '日本' },
               { id: 'Taiwan', label: '台湾' },
               { id: 'Singapore', label: '新加坡' },
-              { id: 'USA', label: '美国' }
+              { id: 'USA', label: '美国' },
+              { id: 'Other', label: '其他' }
             ].map((reg) => (
               <button
                 key={reg.id}
+                aria-pressed={selectedRegion === reg.id}
                 onClick={() => setSelectedRegion(reg.id)}
                 className={`text-[10px] font-bold px-2.5 py-1 rounded-lg border transition-all cursor-pointer ${
                   selectedRegion === reg.id
@@ -489,9 +478,9 @@ export function PokemonCenterMap({ team = [], isShinyMode = false }: { team?: Po
               <button
                 key={center.id}
                 onClick={() => {
-                  if(center.id!==selectedCenter.id){
+                  if(center.id!==selectedCenter.id || center.id!==chosenCenter.id){
                     if(showCheckInForm&&checkInNote.trim()&&!window.confirm('切换地点会放弃当前草稿，继续吗？')) return;
-                    setShowCheckInForm(false); setCheckInNote(''); setCheckInRating(5);
+                    closeDraft();
                     setSelectedCenter(center);
                   }
                   if(window.innerWidth<1024)document.getElementById('center-details')?.scrollIntoView({block:'start'});
@@ -547,21 +536,21 @@ export function PokemonCenterMap({ team = [], isShinyMode = false }: { team?: Po
         <div className="p-3.5 bg-slate-100/50 border-t border-gray-100 flex items-center justify-between text-[10px] font-semibold text-gray-500">
           <span className="flex items-center gap-1">
             <Globe size={11} className="text-indigo-500" />
-            <span>旅行指南状态：</span>
+            <span>旅行指南</span>
           </span>
           <span className="text-emerald-600 font-bold">
-            ● 离线圣地指南已激活
+            本地资料
           </span>
         </div>
       </div>
 
       {/* RIGHT DISPLAY PANEL: Details + Interactive MAP or Manual handbooks */}
-      <div id="center-details" className="min-w-0 scroll-mt-20 flex-1 flex flex-col bg-white">
+      <div hidden={!filteredCenters.length && !showCheckInForm} id="center-details" className="min-w-0 scroll-mt-20 flex-1 flex flex-col bg-white">
         
         {/* Navigation bar between Tabs */}
         <div className="border-b border-gray-100 px-5 py-3.5 flex flex-wrap justify-between items-center gap-2 bg-slate-50/30">
           <div className="flex items-center gap-1">
-            <span className="text-[11px] font-black uppercase text-gray-400 tracking-wider">当前展示：</span>
+            <span className="text-xs font-bold text-gray-500">{showCheckInForm ? "正在记录" : "当前地点"}</span>
             <span className="text-xs font-black text-slate-800">{selectedCenter.name}</span>
           </div>
         </div>
@@ -652,7 +641,7 @@ export function PokemonCenterMap({ team = [], isShinyMode = false }: { team?: Po
                     rel="noopener noreferrer"
                     className="text-[10px] font-black text-indigo-600 hover:text-indigo-800 flex items-center gap-1"
                   >
-                    <span>访问官方网店及情报站</span>
+                    <span>查看官方信息</span>
                     <ExternalLink size={10} />
                   </a>
                 </div>
@@ -669,7 +658,7 @@ export function PokemonCenterMap({ team = [], isShinyMode = false }: { team?: Po
 
                 {!isCheckedIn && !showCheckInForm && (
                   <button
-                    onClick={() => setShowCheckInForm(true)}
+                    onClick={() => {setSelectedCenter(selectedCenter); setShowCheckInForm(true);}}
                     className="flex items-center gap-1 bg-indigo-600 hover:bg-indigo-700 text-white text-[10px] font-bold px-3 py-1.5 rounded-xl shadow-sm transition-all cursor-pointer"
                   >
                     <Plus size={12} />
@@ -685,7 +674,7 @@ export function PokemonCenterMap({ team = [], isShinyMode = false }: { team?: Po
                     <span className="text-xs font-black text-slate-700">圣地巡礼日志草稿</span>
                     <button
                       type="button"
-                      onClick={() => setShowCheckInForm(false)}
+                      onClick={closeDraft}
                       className="text-gray-400 hover:text-gray-600 text-[10px] font-bold"
                     >
                       取消
@@ -723,8 +712,8 @@ export function PokemonCenterMap({ team = [], isShinyMode = false }: { team?: Po
                           <button
                             key={star}
                             type="button"
-                            aria-label={star+" 星"} onClick={() => setCheckInRating(star)}
-                            className="text-sm cursor-pointer focus:outline-none"
+                            aria-pressed={star===checkInRating} aria-label={star+" 星"} onClick={() => setCheckInRating(star)}
+                            className="text-lg cursor-pointer w-11 h-11 rounded-xl"
                           >
                             {star <= checkInRating ? '⭐' : '☆'}
                           </button>
@@ -775,7 +764,7 @@ export function PokemonCenterMap({ team = [], isShinyMode = false }: { team?: Po
                     </div>
                     {/* Polaroid signature caption */}
                     <span className="text-[10px] font-black text-gray-500 font-serif mt-3 text-center tracking-wider truncate w-full">
-                      ❤ WITH PARTNER
+                      旅行同伴
                     </span>
                   </div>
 
@@ -800,11 +789,11 @@ export function PokemonCenterMap({ team = [], isShinyMode = false }: { team?: Po
                       <div className="space-y-1">
                         <div className="text-[10px] text-gray-400 font-bold flex items-center gap-1.5">
                           <Calendar size={11} />
-                          <span>巡礼日期：{checkIns[selectedCenter.id].date}</span>
+                          <span>巡礼日期　{checkIns[selectedCenter.id].date}</span>
                         </div>
                         <div className="flex items-center gap-0.5">
-                          <span className="text-[10px] text-gray-400 font-bold">圣地评分：</span>
-                          <span>{'⭐'.repeat(checkIns[selectedCenter.id].rating)}</span>
+                          <span className="text-[10px] text-gray-400 font-bold">圣地评分　</span>
+                          <span aria-label={checkIns[selectedCenter.id].rating+" 星"}>{'⭐'.repeat(checkIns[selectedCenter.id].rating)}</span>
                         </div>
                       </div>
 
@@ -817,7 +806,7 @@ export function PokemonCenterMap({ team = [], isShinyMode = false }: { team?: Po
                     </div>
 
                     <div className="text-[9px] text-gray-400 font-bold border-t border-gray-50 pt-3 flex justify-between items-center mt-3">
-                      <span>世界宝可梦中心联盟认证手账卡</span>
+                      <span>我的旅行手账</span>
                       <span className="text-indigo-500">ID: PC-{selectedCenter.id.toUpperCase()}</span>
                     </div>
                   </div>

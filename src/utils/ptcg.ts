@@ -181,7 +181,7 @@ export const PTCG_TYPE_STYLES: { [key in PTCGType]: PTCGTypeStyle } = {
 };
 
 // Generate standard or procedural PTCG attacks based on type
-function getAttacks(ptcgType: PTCGType, id: number, name: string, isLegendary: boolean): PTCGAttack[] {
+function getAttacks(ptcgType: PTCGType, id: number, isLegendary: boolean): PTCGAttack[] {
   // Simple seed generator based on id
   const seededRandom = (seed: number) => {
     const x = Math.sin(seed) * 10000;
@@ -463,7 +463,7 @@ export function generatePTCGCard(pokemon: Pokemon, variantIndex: number = 0): PT
   let hp = Math.min(340, Math.max(30, Math.ceil(baseHp / 10) * 10));
 
   // 4. Attacks
-  let attacks = getAttacks(ptcgType, id, name, isLegendary);
+  let attacks = getAttacks(ptcgType, id, isLegendary);
 
   // Variant Specific Customization
   let variantName = '标准对战卡';
@@ -485,7 +485,7 @@ export function generatePTCGCard(pokemon: Pokemon, variantIndex: number = 0): PT
     hp = Math.max(220, Math.min(340, Math.ceil((baseHp + 50) / 10) * 10));
     
     // Different attacks using high seed
-    attacks = getAttacks(ptcgType, id + 500, name, true);
+    attacks = getAttacks(ptcgType, id + 500, true);
     // Boost damages for SAR
     attacks = attacks.map(atk => {
       const dmgNum = parseInt(atk.damage, 10);
@@ -516,7 +516,7 @@ export function generatePTCGCard(pokemon: Pokemon, variantIndex: number = 0): PT
     hp = Math.max(40, Math.min(120, Math.ceil((baseHp * 0.7) / 10) * 10));
     
     // Classic Retro Attacks using different seed
-    const retroAttacks = getAttacks(ptcgType, id + 200, name, false);
+    const retroAttacks = getAttacks(ptcgType, id + 200, false);
     attacks = retroAttacks.map(atk => {
       const dmgNum = parseInt(atk.damage, 10);
       if (!isNaN(dmgNum) && dmgNum > 0) {

@@ -1,4 +1,4 @@
-# 添の宝可梦图鉴 1.3.0
+# 添の宝可梦图鉴 1.3.1
 
 在 GitHub [master 的 da69014](https://github.com/killerxin/pokemon-dex/commit/da69014cdaa2dc74939afb7be695cc093b4c3522) 上迭代。该提交和 gh-pages 与对照的 [Vercel 页面](https://pokemon-dex-sandy.vercel.app/) 内容不同。叫声猜猜、像素显示和第十世代资料在此工作副本中重新实现。
 
@@ -56,6 +56,12 @@ node scripts/inspect.mjs
 node scripts/test-dex.mjs
 node scripts/test-evolution.mjs
 node scripts/test-navigation.mjs
+node scripts/test-recovery.mjs
 ```
 
 可用 BASE_URL 指向另一端口的本地服务。浏览器测试在隔离存储下运行，检查 7 个模块和 9 种视口。带 CARDS 的测试和 live-cards 会访问外部卡库，记录样本随卡库更新发生变化。测试截图写入 .test-results。
+
+
+## 版本记录
+
+从 v1.3.0 起，本地 Git 使用与版本号对应的提交和带注释的标签。更新时一并维护 package.json、package-lock.json、src/data/version.ts、README.md 和 CHANGELOG.md。运行 `npm run lint`、`npm run check`、`npm run build` 及相关界面测试后建立版本标签。使用 `git log --oneline --decorate` 查看本地记录。源码包由对应标签导出，不包含缓存、密钥、依赖或测试截图。

@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
-import reference from '../data/skills.json';
+import rawMoves from '../data/skills.json';
+import type { Learnsets, MoveCatalog } from '../types/records';
 import { TYPE_MAP } from '../data/pokemon';
 
-type SetList = Record<string, [number, number, number][]>;
+const reference: MoveCatalog = rawMoves;
 const methods = ['全部', '升级', '遗传', '传授', '招式机'];
 export default function MovesQuery({ id }: { id: number }) {
-  const [sets, setSets] = useState<SetList | null>(null);
+  const [sets, setSets] = useState<Learnsets | null>(null);
   const [game, choose] = useState(''),
     [method, filter] = useState(0),
     [word, search] = useState('');
@@ -15,10 +16,14 @@ export default function MovesQuery({ id }: { id: number }) {
     const ctrl = new AbortController();
     fail(false);
     fetch('/data/moves-' + Math.floor(id / 25) + '.json', { signal: ctrl.signal })
-      .then((r) => r.json())
+      .then((r) => {
+        if (!r.ok) throw Error('招式数据加载失败');
+        return r.json() as Promise<Record<number, Learnsets>>;
+      })
       .then((data) => {
         if (ctrl.signal.aborted) return;
-        const catalog = data[id] || {};
+        const catalog = data[id] ?? {};
+        if (!Object.values(catalog).every(Array.isArray)) throw Error('招式数据不完整');
         choose(Object.keys(catalog).at(-1) || '');
         setSets(catalog);
       })

@@ -4,13 +4,13 @@ import { entryNumber, regions, preview, type Entry, getTypeWeaknesses, TYPE_MAP 
 import type { Pokemon } from '../types/pokemon';
 import { stopCry } from '../utils/pokemonImage';
 import { optionsFor, displayNames, type DexForm, type Selection, type detailSequence } from '../data/dex';
-import profiles from '../data/profiles.json';
+import { abilityDescriptions, profileOf } from '../data/profileLookup';
+import type { Profile } from '../types/records';
 import { Art, TypeChip, tint, Cry } from './PokemonCard';
 const Evolution = lazy(() => import('./Evolution'));
 const Moves = lazy(() => import('./MovesQuery'));
 const Cards = lazy(() => import('./PTCGCard'));
 const tabs = ['基础资料', '进化链', '技能查询', 'PTCG 卡牌'];
-type Ability = [string, boolean];
 
 type Props = {
   p: Entry;
@@ -75,7 +75,7 @@ export default function Detail({
   const special = variant?.kind === 'winds' ? variant : undefined;
   const known = variant?.kind !== 'winds' && variant?.kind !== 'dmax' ? variant : undefined;
   const { title, full } = displayNames(p, variant);
-  const [category, description, abilities]: [string, string, Ability[]] = profiles.extras[p.id] || [
+  const [category, description, abilities]: Profile = (!preview(p) && !p.isCustom && profileOf(p.id)) || [
     preview(p) ? p.category : '原创宝可梦',
     p.description,
     [[p.ability, false]],
@@ -170,7 +170,7 @@ export default function Detail({
                     ? '　风与波'
                     : variant
                       ? '　' + regions[variant.generation]?.split(' · ')[0]
-                      : otherTab && '　' + regions[p.generation]?.split(' · ')[1]}
+                      : otherTab && p.generation && '　' + regions[p.generation]?.split(' · ')[1]}
                 </>
               )}
             </small>
@@ -291,7 +291,7 @@ export default function Detail({
                       {ability}
                       {hidden && '（隐藏）'}
                     </b>
-                    <span>{profiles.descriptions[ability]}</span>
+                    <span>{abilityDescriptions[ability]}</span>
                   </div>
                 ))
               ) : (

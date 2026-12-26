@@ -191,6 +191,7 @@ button:focus-visible,
 a:focus-visible,
 select:focus-visible,
 input:focus-visible,
+textarea:focus-visible,
 .field:focus-within {
   outline: 3px solid #427ad4;
   outline-offset: 2px;
@@ -1924,6 +1925,9 @@ nav small {
 .module :where(button):disabled {
   cursor: default;
 }
+#center-details[hidden] { display:none; }
+#center-details select, #center-details textarea { font-size:16px; }
+#center-details select { min-height:44px; }
 #oak > div,
 #team-builder-panel > div,
 #center-details {

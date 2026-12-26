@@ -25,7 +25,8 @@ import {
   RotateCcw,
   ArrowUp,
 } from 'lucide-react';
-import { TYPE_MAP, regions, species, type Entry } from './data/pokemon';
+import { restoreCustom, restoreTeam } from './utils/collections';
+import { TYPE_MAP, regions, type Entry } from './data/pokemon';
 import {
   modes,
   editions,
@@ -71,11 +72,6 @@ const special = {
   any: '所有特殊形态',
 };
 const sorts = ['编号升序', '编号降序', '名称排序', '种族值最高', '速度最快', '攻击最高'];
-const restoreTeam = (saved: Pokemon[]) =>
-  saved
-    .flatMap((p) => (p?.isCustom ? [p] : species.has(p?.id) ? [species.get(p.id)!] : []))
-    .filter((p, i, a) => a.findIndex((q) => q.id === p.id) === i)
-    .slice(0, 6);
 const loading = (
   <div role="status" className="notice">
     正在载入…
@@ -160,13 +156,11 @@ export default function App() {
   const [pixel, setPixel] = useSaved('sprite_mode', false);
   const [list, setList] = useSaved('list_view', false);
   const [favorites, setFavorites] = useSaved<Entry['id'][]>('favorites', []);
-  const [custom, setCustom] = useSaved<Pokemon[]>('custom_pokemons', [], (v) =>
-    v.filter((p) => p?.isCustom && p.stats && p.types),
-  );
+  const [custom, setCustom] = useSaved<Pokemon[]>('custom_pokemons', [], restoreCustom);
   const [team, setTeam] = useSaved<Pokemon[]>('team', [], restoreTeam);
   const [gen, setGen] = useState(0),
     [sort, setSort] = useState(0);
-  const [form, setForm] = useState('all'),
+  const [form, setForm] = useState<keyof typeof special>('all'),
     [types, setTypes] = useState<string[]>([]);
   const [liked, setLiked] = useState(false);
   const [panel, setPanel] = useState(''),
@@ -196,7 +190,7 @@ export default function App() {
     if (id === -1) setForm('any');
     if (id === -2) setLiked(true);
   };
-  const active = !!(dex !== 1 || gen || types.length || form !== 'all' || liked || query);
+  const active = !!(dex !== 1 || gen || types.length || form !== 'all' || liked || query || sort);
   const switchPanel = (name: string) => setPanel((p) => (p === name ? '' : name));
   useEffect(() => {
     document.documentElement.classList.toggle('dark', dark);
@@ -435,7 +429,7 @@ export default function App() {
                     aria-label="选择特殊形态"
                     value={form}
                     onChange={(e) => {
-                      const next = e.target.value;
+                      const next = e.target.value as keyof typeof special;
                       if (next === 'winds') {
                         setDex(1);
                         setGen(10);
@@ -582,7 +576,7 @@ export default function App() {
         <span>添の宝可梦图鉴 · v{APP_VERSION}</span>
         <span>非官方爱好者图鉴 · 素材版权归原权利人所有</span>
       </footer>
-      {selected && (
+      {selected && sequence && (
         <Suspense fallback={<div className="toast">正在打开图鉴…</div>}>
           <Detail
             sequence={sequence}

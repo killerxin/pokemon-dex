@@ -48,7 +48,10 @@ async function read<T>(path: string): Promise<T> {
     if (!res.ok) throw Error('繁中卡库未响应');
     return res.json() as Promise<T>;
   });
-  if (cache.size >= 64) cache.delete(cache.keys().next().value);
+  if (cache.size >= 64) {
+    const oldest = cache.keys().next();
+    if (!oldest.done) cache.delete(oldest.value);
+  }
   cache.set(path, { expires: Date.now() + 900000, result });
   try {
     return await result;
@@ -59,6 +62,7 @@ async function read<T>(path: string): Promise<T> {
 }
 
 function rarityLabel(rarity?: string) {
+  if (!rarity) return;
   return (
     rarity?.match(/\(([A-Z]+)\)$/)?.[1] ||
     { Promo: '特典', Common: 'C', Uncommon: 'U', Rare: 'R', 'Holo Rare': '闪卡' }[rarity] ||

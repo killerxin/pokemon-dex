@@ -42,7 +42,7 @@ async function main() {
       const height = (d.height / 10).toFixed(1);
       const weight = (d.weight / 10).toFixed(1);
 
-      const enName = d.name.replace('-mega','').replace(/-/g,' ').replace(/^./,c=>c.toUpperCase()).replace(/\s+/g,' ');
+      const enName = String(d.name).replace('-mega','').replace(/-/g,' ').replace(/^./,c=>c.toUpperCase()).replace(/\s+/g,' ');
 
       const block = `  ${baseId}: [\n    {\n      id: ${info.formId},\n      name: '${info.zhName}',\n      nameEn: 'Mega ${enName}',\n      types: [${types.map((t:string)=>`'${t}'`).join(',')}],\n      stats: {hp:${stat('hp')},attack:${stat('attack')},defense:${stat('defense')},spAtk:${stat('special-attack')},spDef:${stat('special-defense')},speed:${stat('speed')}},\n      height: ${height},\n      weight: ${weight},\n      ability: '${info.abilityZh}',\n      description: '${info.zhName}的力量。'\n    },\n  ],`;
 

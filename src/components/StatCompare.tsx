@@ -49,7 +49,7 @@ export default function Compare({
         </button>
       </div>
       {Object.entries({ ...labels, total: '合计' }).map(([key, label]) => {
-        const [x, y] = [a, b].map((p) => (key === 'total' ? total(p) : (p.stats[key] as number)));
+        const [x, y] = [a, b].map((p) => (key === 'total' ? total(p) : (p.stats[key as keyof typeof labels])));
         const max = Math.max(x, y, 1);
         return (
           <div className="bar-pair" key={key}>

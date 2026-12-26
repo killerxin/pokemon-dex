@@ -1,5 +1,6 @@
 import { memo, useState, useRef, useEffect } from 'react';
 import {
+  type LucideIcon,
   Leaf,
   Flame,
   Droplet,
@@ -26,7 +27,7 @@ import { displayNames, rowKey, type DexForm } from '../data/dex';
 import { getPokemonImageUrl, playCry } from '../utils/pokemonImage';
 import { PokemonFusionImage } from './PokemonFusionImage';
 
-const icons = {
+const icons: Record<string, LucideIcon> = {
   Grass: Leaf,
   Fire: Flame,
   Water: Droplet,

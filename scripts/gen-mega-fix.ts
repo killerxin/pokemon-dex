@@ -63,7 +63,6 @@ async function main() {
       const d = await r.json();
       const types = d.types?.map((t:any) => TYPE_MAP[t.type.name] || t.type.name) || ['Normal'];
       const stat = (name:string) => d.stats?.find((s:any)=>s.stat.name===name)?.base_stat ?? 0;
-      const ability = d.abilities?.[0]?.ability?.name || 'unknown';
       const height = (d.height / 10).toFixed(1);
       const weight = (d.weight / 10).toFixed(1);
 
@@ -71,7 +70,7 @@ async function main() {
       newEntries.push(`    {`);
       newEntries.push(`      id: ${info.formId},`);
       newEntries.push(`      name: '${info.zhName}',`);
-      newEntries.push(`      nameEn: 'Mega ${d.name.replace('-mega','').replace(/-/g,' ').replace(/^./,c=>c.toUpperCase())}',`);
+      newEntries.push(`      nameEn: 'Mega ${String(d.name).replace('-mega','').replace(/-/g,' ').replace(/^./,c=>c.toUpperCase())}',`);
       newEntries.push(`      types: [${types.map((t:string)=>`'${t}'`).join(',')}],`);
       newEntries.push(`      stats: {hp:${stat('hp')},attack:${stat('attack')},defense:${stat('defense')},spAtk:${stat('special-attack')},spDef:${stat('special-defense')},speed:${stat('speed')}},`);
       newEntries.push(`      height: ${height},`);

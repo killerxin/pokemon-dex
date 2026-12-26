@@ -11,8 +11,8 @@ interface PokemonFusionImageProps {
   idB: number;
   isCustomA?: boolean;
   isCustomB?: boolean;
-  imageUrlA?: string;
-  imageUrlB?: string;
+  imageUrlA?: string | null;
+  imageUrlB?: string | null;
   className?: string;
   size?: 'sm' | 'md' | 'lg' | 'xl';
   isShiny?: boolean;

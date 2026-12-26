@@ -5,9 +5,10 @@
 
 import React, { useState, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { Send, Sparkles, AlertTriangle, Check, BookOpen, Brain, RotateCcw } from 'lucide-react';
+import { Send, Sparkles, AlertTriangle, Check, BookOpen, Brain } from 'lucide-react';
 import { ChatMessage, Pokemon } from '../types/pokemon';
 import { TYPE_MAP, TYPE_STYLES, POKEMON_LIST, getTypeWeaknesses, total } from '../data/pokemon';
+import { isCustomPokemon } from '../utils/collections';
 import { getPokemonImageUrl } from '../utils/pokemonImage';
 import { PokemonFusionImage } from './PokemonFusionImage';
 
@@ -165,6 +166,7 @@ export const OakLab: React.FC<OakLabProps> = ({ onAddCustomPokemon, customPokemo
       }
 
       const pokemonData = await res.json();
+      if (!isCustomPokemon(pokemonData)) throw new Error('返回的宝可梦资料不完整，请重新生成。');
       setCreatedFakemon(pokemonData);
     } catch (err: any) {
       console.error(err);
@@ -196,6 +198,7 @@ export const OakLab: React.FC<OakLabProps> = ({ onAddCustomPokemon, customPokemo
       }
 
       const pokemonData = await res.json();
+      if (!isCustomPokemon(pokemonData)) throw new Error('返回的宝可梦资料不完整，请重新生成。');
       setCreatedFakemon(pokemonData);
     } catch (err: any) {
       console.error(err);
@@ -234,7 +237,7 @@ export const OakLab: React.FC<OakLabProps> = ({ onAddCustomPokemon, customPokemo
       const data = await res.json();
       if (data.imageUrl) {
         setCreatedFakemon((prev) => {
-          if (!prev) return null;
+          if (!prev || prev.id !== createdFakemon.id) return prev;
           return {
             ...prev,
             imageUrl: data.imageUrl,

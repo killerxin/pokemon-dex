@@ -32,7 +32,10 @@ async function thumbnail(url: string) {
     .resize({ width: 260, withoutEnlargement: true })
     .webp({ quality: 77, effort: 2 })
     .toBuffer();
-  if (cache.size >= 240) cache.delete(cache.keys().next().value);
+  if (cache.size >= 240) {
+    const oldest = cache.keys().next();
+    if (!oldest.done) cache.delete(oldest.value);
+  }
   cache.set(url, { bytes, expires: Date.now() + 3600000 });
   return bytes;
 }

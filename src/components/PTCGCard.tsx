@@ -228,6 +228,7 @@ function Print({ id, language, card }: { id: number; language: Language; card: C
     </div>
   );
 }
+type Order = 'default' | 'set' | 'number' | 'rarity';
 function Cards({
   id,
   language,
@@ -237,7 +238,7 @@ function Cards({
   language: Language;
   changeLanguage: (language: Language) => void;
 }) {
-  const [order, sort] = useState('default');
+  const [order, sort] = useState<Order>('default');
   const [cards, update] = useState<Card[]>([]),
     [selected, select] = useState('');
   const [page, next] = useState(1),
@@ -325,7 +326,7 @@ function Cards({
             value={order}
             onChange={(e) => {
               top();
-              sort(e.target.value);
+              sort(e.target.value as Order);
             }}
           >
             <option value="default">有图优先</option>

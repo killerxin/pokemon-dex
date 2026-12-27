@@ -31,6 +31,17 @@ async function check(id, region) {
     assert.ok(!list.some((c) => c.id === 'SV-P:098' || c.name === '拉帝亞斯'));
   }
   const card = list.find((c) => c.image) || list[0];
+  if (region === 'CS' && id === 25) {
+    const preview = await fetch(base + 'thumb?key=' + encodeURIComponent(card.id), {
+      redirect: 'manual',
+      signal: AbortSignal.timeout(15000),
+    });
+    assert.equal(preview.status, 200, '简中缩略图应直接返回图片');
+    assert.equal(preview.headers.get('content-type'), 'image/webp');
+    const bytes = Buffer.from(await preview.arrayBuffer());
+    assert.equal(bytes.toString('ascii', 8, 12), 'WEBP');
+    console.log('CS thumbnail', card.id, bytes.length, 'bytes');
+  }
   const res = await fetch(base + 'detail' + query + '&key=' + encodeURIComponent(card.id));
   const d = await res.json();
   console.log(id, region, res.status, d.id, d.name, d.hp, d.error, d.description?.slice(0, 32));

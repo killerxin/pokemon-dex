@@ -2,7 +2,7 @@
  * 宝可梦图鉴版本号与更新日志
  * 版本格式：主版本.次版本.修订号
  */
-export const APP_VERSION = '1.6.1';
+export const APP_VERSION = '1.6.2';
 
 export interface VersionEntry {
   version: string;
@@ -11,6 +11,14 @@ export interface VersionEntry {
 }
 
 export const CHANGELOG: VersionEntry[] = [
+  {
+    version: '1.6.2',
+    date: '2026-12-27',
+    changes: [
+      '增加 macOS 双击启动入口，自动检查本地服务并打开图鉴。',
+      '修复简中卡牌在 Vercel 上跳转到原图的问题，卡册可直接加载 WebP 缩略图。',
+    ],
+  },
   {
     version: '1.6.1',
     date: '2026-12-27',

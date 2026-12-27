@@ -39,7 +39,10 @@ async function thumbnail(url: string) {
   cache.set(url, { bytes, expires: Date.now() + 3600000 });
   return bytes;
 }
-export async function cardThumb(req: Request, res: Response) {
+// Keep the response surface compatible with both Express and Vercel Node functions.
+type ThumbResponse = Pick<Response, 'status' | 'redirect' | 'setHeader' | 'send'>;
+
+export async function cardThumb(req: Request, res: ThumbResponse) {
   const key = typeof req.query.key === 'string' ? req.query.key : '';
   const [set, number] = key.split(':');
   const url = key.length <= 90 && key === set + ':' + number && csImage(set, number);
@@ -47,9 +50,9 @@ export async function cardThumb(req: Request, res: Response) {
     res.status(400).end();
     return;
   }
+  const existing = cache.get(url);
+  let bytes = existing && existing.expires > Date.now() ? existing.bytes : undefined;
   try {
-    const existing = cache.get(url);
-    let bytes = existing && existing.expires > Date.now() ? existing.bytes : undefined;
     if (!bytes) {
       let job = pending.get(url);
       if (!job) {
@@ -62,10 +65,12 @@ export async function cardThumb(req: Request, res: Response) {
       }
       bytes = await job;
     }
-    res.setHeader('Cache-Control', 'public, max-age=86400, s-maxage=604800, stale-while-revalidate=86400');
-    res.type('image/webp').send(bytes);
   } catch {
     // Original public image remains usable if the encoder is unavailable.
     res.redirect(302, url);
+    return;
   }
+  res.setHeader('Cache-Control', 'public, max-age=86400, s-maxage=604800, stale-while-revalidate=86400');
+  res.setHeader('Content-Type', 'image/webp');
+  res.send(bytes);
 }

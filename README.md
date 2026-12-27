@@ -1,8 +1,10 @@
-# 添の宝可梦图鉴 1.6.1
+# 添の宝可梦图鉴 1.6.2
 
 在 GitHub [master 的 da69014](https://github.com/killerxin/pokemon-dex/commit/da69014cdaa2dc74939afb7be695cc093b4c3522) 上迭代。该提交和 gh-pages 与对照的 [Vercel 页面](https://pokemon-dex-sandy.vercel.app/) 内容不同。叫声猜猜、像素显示和第十世代资料在此工作副本中重新实现。
 
 ## 本地运行
+
+macOS 安装 Node.js 24 后，双击项目里的「启动宝可梦图鉴.command」即可打开图鉴。首次启动会安装依赖并构建。使用期间请保持终端窗口打开，按 Ctrl+C 停止服务，下次双击即可重新启动。
 
 本次构建使用 Node.js 24。安装依赖并启动开发服务后，访问 [本机图鉴](http://127.0.0.1:4173/)。
 

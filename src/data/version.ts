@@ -2,7 +2,7 @@
  * 宝可梦图鉴版本号与更新日志
  * 版本格式：主版本.次版本.修订号
  */
-export const APP_VERSION = '1.6.3';
+export const APP_VERSION = '1.6.4';
 
 export interface VersionEntry {
   version: string;
@@ -11,6 +11,11 @@ export interface VersionEntry {
 }
 
 export const CHANGELOG: VersionEntry[] = [
+  {
+    version: '1.6.4',
+    date: '2026-12-27',
+    changes: ['修复世代和特殊形态下拉菜单整列变红的问题，保留已启用筛选的红色提示。'],
+  },
   {
     version: '1.6.3',
     date: '2026-12-27',

@@ -1,4 +1,4 @@
-# 添の宝可梦图鉴 1.6.3
+# 添の宝可梦图鉴 1.6.4
 
 在 GitHub [master 的 da69014](https://github.com/killerxin/pokemon-dex/commit/da69014cdaa2dc74939afb7be695cc093b4c3522) 上迭代。该提交和 gh-pages 与对照的 [Vercel 页面](https://pokemon-dex-sandy.vercel.app/) 内容不同。叫声猜猜、像素显示和第十世代资料在此工作副本中重新实现。
 

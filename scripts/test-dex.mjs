@@ -75,6 +75,27 @@ try {
   const search = label('搜索宝可梦');
   const expectHint = async () =>
     assert.equal(await search.getAttribute('placeholder'), '搜索宝可梦名称、英文名或编号');
+  const checkFilterMenus = async () => {
+    await choose(1);
+    await label('选择世代').selectOption('4');
+    await label('选择特殊形态').selectOption('regional');
+    const neutral = await label('排序').evaluate((el) => getComputedStyle(el).color);
+    for (const name of ['选择世代', '选择特殊形态']) {
+      const field = label(name);
+      await field.click();
+      const colors = await field.evaluate((el) => ({
+        caption: getComputedStyle(el.parentElement).color,
+        menu: getComputedStyle(el).color,
+        options: Array.from(el.options, (option) => getComputedStyle(option).color),
+      }));
+      await page.keyboard.press('Escape');
+      assert.notEqual(colors.caption, neutral, name + ' should retain the active accent');
+      assert.equal(colors.menu, neutral, name + ' menu inherited the active accent');
+      assert.ok(colors.options.every((color) => color === neutral), name + ' option color');
+    }
+    await label('选择世代').selectOption('0');
+    await label('选择特殊形态').selectOption('all');
+  };
   const checkTheme = async (dark) => {
     const style = await search.evaluate((input) => {
       const rgb = (s) =>
@@ -106,11 +127,13 @@ try {
     console.log(dark ? 'Dark' : 'Light', 'contrast', style.hint.toFixed(1), style.text.toFixed(1));
   };
   await checkTheme(false);
+  await checkFilterMenus();
   await button('深色模式').click();
   await page.locator('html.dark').waitFor();
   await page.reload();
   await page.locator('html.dark .banner').waitFor();
   await checkTheme(true);
+  await checkFilterMenus();
   await shot('night');
   for (const id of await label('切换图鉴')
     .locator('option')
@@ -233,7 +256,7 @@ try {
   await button('闪光形态').click();
   assert.equal(await tiles.first().locator('img').getAttribute('src'), '/forms/windychu.png');
   assert.deepEqual(errors, []);
-  console.log('OK 28 choices, 9 sizes, numbering, forms, images, details, switching and favorites.');
+  console.log('OK 28 choices, 9 sizes, filter menu colors, numbering, forms, images, details and favorites.');
 } catch (e) {
   await page.screenshot({ path: '.test-results/dex-failure.png' });
   throw e;

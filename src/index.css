@@ -590,6 +590,8 @@ nav small {
   inset: 0;
   width: 100%;
   opacity: 0;
+  /* Keep the active accent on the visible label and native menu text neutral. */
+  color: var(--ink);
 }
 .field:hover,
 .poke-tile:hover {

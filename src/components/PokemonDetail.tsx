@@ -1,4 +1,4 @@
-import { lazy, Suspense, useRef, useEffect, useLayoutEffect, useState } from 'react';
+import { lazy, Suspense, useRef, useLayoutEffect, useState } from 'react';
 import { X, ExternalLink, Plus, Check, Sparkles, ChevronLeft, ChevronRight, Heart } from 'lucide-react';
 import { entryNumber, regions, preview, type Entry, getTypeWeaknesses, TYPE_MAP } from '../data/pokemon';
 import type { Pokemon } from '../types/pokemon';
@@ -55,13 +55,17 @@ export default function Detail({
   pixel,
 }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
+  const body = useRef<HTMLDivElement>(null);
   const variants = optionsFor(p);
   const [tab, choose] = useState(0),
     [error, warn] = useState(''),
     [spark, toggle] = useState(shiny);
-  useEffect(() => {
+  useLayoutEffect(() => {
     const el = dialog.current!;
+    // Let the dialog announce its name without selecting the first available arrow.
+    el.autofocus = true;
     el.showModal();
+    if (document.activeElement !== el) el.focus({ preventScroll: true });
     const old = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     return () => {
@@ -75,7 +79,9 @@ export default function Detail({
     if (el?.open && (!el.contains(document.activeElement) || document.activeElement?.matches(':disabled'))) {
       el.focus({ preventScroll: true });
     }
-  }, [p.id, initial?.id]);
+    // Keep both the header and the page behind the dialog stationary.
+    body.current?.scrollTo(0, 0);
+  }, [p.id, initial?.id, tab]);
   const index = variants.findIndex((f) => f.id === initial?.id);
   const variant = variants[index];
   const visit = (row: Selection, keepTab = false) => {
@@ -83,7 +89,6 @@ export default function Detail({
     warn('');
     if (!keepTab || preview(row.p) || row.p.isCustom || row.variant?.kind === 'winds') choose(0);
     open(row.p, row.variant);
-    dialog.current?.scrollTo(0, 0);
   };
   const select = (i: number) => visit({ p, variant: variants[i] });
   const neighbor = (row?: Selection) => row && displayNames(row.p, row.variant).full;
@@ -123,6 +128,25 @@ export default function Detail({
         const el = e.target as HTMLElement;
         if (el.closest('dialog') !== dialog.current || el.closest('input,textarea,select,[contenteditable]'))
           return;
+        // Header controls sit outside the scroll region. Keep reading keys useful there.
+        const content = body.current;
+        if (content && !content.contains(el)) {
+          const page = Math.round(content.clientHeight * 0.85);
+          const offsets: Partial<Record<string, number>> = {
+            ArrowDown: 40,
+            ArrowUp: -40,
+            PageDown: page,
+            PageUp: -page,
+            Home: -content.scrollTop,
+            End: content.scrollHeight,
+          };
+          const offset = offsets[e.key];
+          if (offset !== undefined) {
+            e.preventDefault();
+            content.scrollTop += offset;
+            return;
+          }
+        }
         const row = e.key === 'ArrowLeft' ? previous : e.key === 'ArrowRight' ? next : undefined;
         if (row) {
           e.preventDefault();
@@ -137,20 +161,22 @@ export default function Detail({
       onClick={(e) => {
         if (e.target === dialog.current) close();
       }}
-      className={tab === 3 ? 'sheet card-sheet' : tab === 1 ? 'sheet evo-sheet' : 'sheet'}
+      className={'sheet' + (otherTab ? ' sheet-tabbed' : '') + (tab === 3 ? ' card-sheet' : '')}
       style={tint(special ? 'Electric' : types[0])}
     >
       <div className="sheet-inner">
         <div className="detail-nav">
+          {/* Explicit zero lets desktop WebKit reach these buttons with ordinary Tab. */}
           <nav aria-label="切换宝可梦">
             <button
+              tabIndex={0}
               disabled={!previous}
               aria-label="上一只"
               title={neighbor(previous)}
               aria-keyshortcuts="ArrowLeft"
               onClick={() => previous && visit(previous, true)}
             >
-              <ChevronLeft size={18} /> 上一只
+              <ChevronLeft size={22} aria-hidden="true" /> 上一只
               {previous && <span>{neighbor(previous)}</span>}
             </button>
             <span className="detail-position" aria-live="polite" aria-atomic="true">
@@ -158,6 +184,7 @@ export default function Detail({
               {position} / {total}
             </span>
             <button
+              tabIndex={0}
               disabled={!next}
               aria-label="下一只"
               title={neighbor(next)}
@@ -165,10 +192,11 @@ export default function Detail({
               onClick={() => next && visit(next, true)}
             >
               {next && <span>{neighbor(next)}</span>}
-              下一只 <ChevronRight size={18} />
+              下一只 <ChevronRight size={22} aria-hidden="true" />
             </button>
           </nav>
           <button
+            tabIndex={0}
             className="icon detail-favorite"
             aria-pressed={favorite}
             aria-label={'收藏' + full}
@@ -182,7 +210,7 @@ export default function Detail({
           >
             <Heart size={19} fill={favorite ? 'currentColor' : 'none'} />
           </button>
-          <button autoFocus className="icon close" onClick={close} aria-label="关闭详情">
+          <button tabIndex={0} className="icon close" onClick={close} aria-label="关闭详情">
             <X size={20} />
           </button>
         </div>
@@ -214,54 +242,31 @@ export default function Detail({
                 <TypeChip key={t} type={t} />
               ))}
             </div>
-            {otherTab && !variant && (
-              <div className="sheet-buttons">
-                <Cry p={p} notify={warn} />
-                <button
-                  className="icon"
-                  aria-pressed={spark}
-                  aria-label="切换闪光"
-                  onClick={() => toggle(!spark)}
-                >
-                  <Sparkles size={18} />
-                </button>
-              </div>
-            )}
           </div>
-        </div>
-        {error && <p role="alert">{error}</p>}
-        {variants.length > 4 ? (
-          <label className="form-picker">
-            切换形态
-            <select aria-label="切换形态" value={index} onChange={(e) => select(+e.target.value)}>
-              <option value="-1">基础形态</option>
-              {variants.map(({ id, label: name }, i) => (
-                <option key={id} value={i}>
-                  {name}
-                </option>
-              ))}
-            </select>
-          </label>
-        ) : (
-          !!variants.length && (
-            <div className="form-tabs">
-              {['基础形态', ...variants.map((f) => f.label)].map((l, i) => (
-                <button aria-pressed={index === i - 1} key={i} onClick={() => select(i - 1)}>
-                  {l}
-                </button>
-              ))}
+          {otherTab && !variant && (
+            <div className="sheet-buttons">
+              <Cry p={p} notify={warn} />
+              <button
+                className="icon"
+                aria-pressed={spark}
+                aria-label="切换闪光"
+                onClick={() => toggle(!spark)}
+              >
+                <Sparkles size={18} />
+              </button>
             </div>
-          )
-        )}
+          )}
+        </div>
         {otherTab && (
-          <div className="detail-tabs">
+          <div className="detail-tabs" role="group" aria-label="图鉴内容">
             {tabs.map((t, i) => (
               <button
+                tabIndex={0}
                 aria-pressed={tab === i}
                 key={t}
                 onClick={() => {
-                  choose(i);
-                  dialog.current?.scrollTo(0, 0);
+                  if (tab === i) body.current?.scrollTo(0, 0);
+                  else choose(i);
                 }}
               >
                 {t}
@@ -269,7 +274,38 @@ export default function Detail({
             ))}
           </div>
         )}
-        <div className="sheet-body">
+        <div
+          className="sheet-body"
+          ref={body}
+          role="region"
+          aria-label={otherTab ? tabs[tab] : '基础资料'}
+          tabIndex={0}
+        >
+          {error && <p role="alert">{error}</p>}
+          {tab !== 3 &&
+            (variants.length > 4 ? (
+              <label className="form-picker">
+                切换形态
+                <select aria-label="切换形态" value={index} onChange={(e) => select(+e.target.value)}>
+                  <option value="-1">基础形态</option>
+                  {variants.map(({ id, label: name }, i) => (
+                    <option key={id} value={i}>
+                      {name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            ) : (
+              !!variants.length && (
+                <div className="form-tabs">
+                  {['基础形态', ...variants.map((f) => f.label)].map((l, i) => (
+                    <button aria-pressed={index === i - 1} key={i} onClick={() => select(i - 1)}>
+                      {l}
+                    </button>
+                  ))}
+                </div>
+              )
+            ))}
           {special ? (
             <div className="special-profile">
               <p className="intro">{special.description}</p>

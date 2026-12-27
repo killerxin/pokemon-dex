@@ -10,6 +10,7 @@ p.on('pageerror', (e) => errors.push(e.message));
 const button = (name) => p.getByRole('button', { name, exact: true });
 const field = (name) => p.getByLabel(name, { exact: true });
 const sheet = p.locator('.sheet');
+const body = p.locator('.sheet-body');
 const next = button('下一只'),
   prev = button('上一只');
 const close = () => button('关闭详情').click();
@@ -43,7 +44,8 @@ try {
   await button('基础资料').click();
   for (const width of [320, 375, 390, 430, 768, 844, 1024, 1280, 1440]) {
     await p.setViewportSize({ width, height: width === 844 ? 390 : 844 });
-    await sheet.evaluate((el) => (el.scrollTop = el.scrollHeight));
+    await body.evaluate((el) => (el.scrollTop = el.scrollHeight));
+    assert.equal(await sheet.evaluate((el) => el.scrollTop), 0);
     assert.ok(
       await sheet.evaluate((el) => {
         let n = el.querySelector('.detail-nav'),
@@ -57,7 +59,7 @@ try {
       'overflow at ' + width,
     );
     await prev.click();
-    assert.equal(await sheet.evaluate((el) => el.scrollTop), 0);
+    assert.equal(await body.evaluate((el) => el.scrollTop), 0);
     assert.equal(await header(), '妙蛙草');
     if (width === 390) await shot('detail-nav-mobile');
     await next.click();

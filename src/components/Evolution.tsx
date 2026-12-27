@@ -1,4 +1,4 @@
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, GitBranch } from 'lucide-react';
 import { species, type Entry, numberOf } from '../data/pokemon';
 import type { Pokemon } from '../types/pokemon';
 import { displayNames, formsOf, dynamaxOf, type DexForm, rowKey } from '../data/dex';
@@ -27,6 +27,17 @@ export default function Evolution({ id, selected, open }: Props) {
     }
   }
   if (dynamic) battles.push({ p: base, form: dynamic });
+  if (!paths.length && !local.length && !battles.length && !others.length) {
+    return (
+      <div className="family family-empty">
+        <GitBranch aria-hidden="true" size={44} />
+        <p>{base.name}没有已收录的进化路线。</p>
+        <button className="link" onClick={() => open(base, selected)}>
+          返回基础资料 <ArrowRight size={16} aria-hidden="true" />
+        </button>
+      </div>
+    );
+  }
   const hasGmax = battles.some(({ form }) => form?.kind === 'gmax');
   const link = ({ p, form }: Node, compact = false) => {
     const { title, full } = displayNames(p, form);

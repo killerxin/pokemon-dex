@@ -2,7 +2,7 @@
  * 宝可梦图鉴版本号与更新日志
  * 版本格式：主版本.次版本.修订号
  */
-export const APP_VERSION = '1.6.2';
+export const APP_VERSION = '1.6.3';
 
 export interface VersionEntry {
   version: string;
@@ -11,6 +11,14 @@ export interface VersionEntry {
 }
 
 export const CHANGELOG: VersionEntry[] = [
+  {
+    version: '1.6.3',
+    date: '2026-12-27',
+    changes: [
+      '详情标签共用稳定的面板，内容独立滚动，手机横屏时缩小顶部资料区。',
+      '统一上一只与下一只的样式，打开详情时不再自动选中翻页按钮，键盘导航保留焦点提示。',
+    ],
+  },
   {
     version: '1.6.2',
     date: '2026-12-27',

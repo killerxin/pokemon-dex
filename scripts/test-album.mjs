@@ -50,7 +50,7 @@ try {
     window.IntersectionObserver = class extends Original {
       constructor(cb, opts) {
         super(cb, opts);
-        if (opts?.root?.classList?.contains('sheet')) window.sheetObservers++;
+        if (opts?.root?.classList?.contains('sheet-body')) window.sheetObservers++;
       }
     };
   });
@@ -135,8 +135,9 @@ try {
   await field('筛选卡牌').fill('');
   await covers.last().scrollIntoViewIfNeeded();
   await covers.last().locator('img').waitFor();
-  const sheet = page.locator('.sheet');
+  const sheet = page.locator('.sheet-body');
   const offset = await sheet.evaluate((el) => el.scrollTop);
+  assert.ok(offset > 0);
   await covers.last().click();
   await viewer.getByText('招式 JA:380').waitFor();
   await assertWidth();

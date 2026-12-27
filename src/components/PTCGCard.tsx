@@ -15,7 +15,7 @@ async function get<T>(url: string, signal: AbortSignal): Promise<T> {
 // whose thumbnails have not been requested yet, and detach when the grid unmounts.
 const observers = new WeakMap<Element, { observer: IntersectionObserver; jobs: Map<Element, () => void> }>();
 function onApproach(el: Element, reveal: () => void) {
-  const root = el.closest('.sheet');
+  const root = el.closest('.sheet-body');
   if (!root) {
     reveal();
     return;
@@ -107,7 +107,7 @@ function CardViewer({
     last = index === rows.length - 1;
   useLayoutEffect(() => {
     const el = dialog.current!;
-    const sheet = el.closest('.sheet')!;
+    const sheet = el.closest('.sheet-body')!;
     const offset = sheet.scrollTop;
     el.showModal();
     return () => {
@@ -375,7 +375,7 @@ function Cards({
   const index = selected ? rows.findIndex((c) => c.id === selected) : -1;
   const toolbar = useRef<HTMLDivElement>(null);
   const top = () => {
-    const sheet = toolbar.current?.closest('.sheet');
+    const sheet = toolbar.current?.closest('.sheet-body');
     if (sheet) sheet.scrollTop = 0;
   };
   return (

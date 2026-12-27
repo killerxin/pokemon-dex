@@ -1,4 +1,4 @@
-# 添の宝可梦图鉴 1.6.2
+# 添の宝可梦图鉴 1.6.3
 
 在 GitHub [master 的 da69014](https://github.com/killerxin/pokemon-dex/commit/da69014cdaa2dc74939afb7be695cc093b4c3522) 上迭代。该提交和 gh-pages 与对照的 [Vercel 页面](https://pokemon-dex-sandy.vercel.app/) 内容不同。叫声猜猜、像素显示和第十世代资料在此工作副本中重新实现。
 
@@ -61,12 +61,15 @@ node scripts/inspect.mjs
 node scripts/test-dex.mjs
 node scripts/test-evolution.mjs
 node scripts/test-navigation.mjs
+npm run test:detail
 node scripts/test-recovery.mjs
 node scripts/test-album.mjs
 node scripts/test-compare.mjs
 node scripts/test-team.mjs
 node scripts/test-lab.mjs
 ```
+
+详情面板测试会从图鉴搜索进入详情，测量标签切换、延迟加载和旋屏前后的布局，并检查滚动、触控和键盘焦点。默认使用 Chromium。安装 WebKit（`npx playwright install webkit`）后，可运行 `npm run test:detail -- --webkit` 复核。
 
 可用 BASE_URL 指向另一端口的本地服务。浏览器测试在隔离存储下运行，检查 7 个模块和 9 种视口。对比与队伍模块额外检查 10 和 11 种宽度。带 CARDS 的测试和 live-cards 会访问外部卡库，记录样本随卡库更新发生变化。测试截图写入 .test-results。
 

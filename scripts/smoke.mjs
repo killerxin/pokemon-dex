@@ -182,12 +182,12 @@ try {
         await field('筛选卡牌').fill('皮卡丘');
         await field('卡牌排序').selectOption('number');
         await covers.nth(13).scrollIntoViewIfNeeded();
-        const offset = await p.locator('.sheet').evaluate((el) => el.scrollTop);
+        const offset = await p.locator('.sheet-body').evaluate((el) => el.scrollTop);
         await covers.nth(13).click();
         await button('返回卡册').waitFor();
         await p.keyboard.press('Escape');
         await p.locator('.card-viewer').waitFor({ state: 'hidden' });
-        assert.ok(Math.abs((await p.locator('.sheet').evaluate((el) => el.scrollTop)) - offset) < 4);
+        assert.ok(Math.abs((await p.locator('.sheet-body').evaluate((el) => el.scrollTop)) - offset) < 4);
         assert.equal(await field('筛选卡牌').inputValue(), '皮卡丘');
         assert.equal(await field('卡牌排序').inputValue(), 'number');
       }

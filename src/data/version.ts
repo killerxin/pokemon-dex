@@ -2,7 +2,7 @@
  * 宝可梦图鉴版本号与更新日志
  * 版本格式：主版本.次版本.修订号
  */
-export const APP_VERSION = '1.6.4';
+export const APP_VERSION = '1.6.5';
 
 export interface VersionEntry {
   version: string;
@@ -11,6 +11,14 @@ export interface VersionEntry {
 }
 
 export const CHANGELOG: VersionEntry[] = [
+  {
+    version: '1.6.5',
+    date: '2026-12-28',
+    changes: [
+      '卡册优先显示最近看过的目录和缩略图，刷新页面后也能复用。',
+      '首次打开时优先加载首排小图。分页或更新遇到网络问题时，保留已有卡牌并支持重试。',
+    ],
+  },
   {
     version: '1.6.4',
     date: '2026-12-27',

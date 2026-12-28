@@ -1,7 +1,7 @@
 {
   "name": "timothy-pokedex",
   "private": true,
-  "version": "1.6.4",
+  "version": "1.6.5",
   "type": "module",
   "scripts": {
     "dev": "tsx server.ts",
@@ -9,7 +9,8 @@
     "start": "NODE_ENV=production node .server/index.mjs",
     "lint": "tsc --noEmit",
     "test": "node scripts/smoke.mjs",
-    "test:ui": "npm test && node scripts/test-dex.mjs && node scripts/test-navigation.mjs && node scripts/test-evolution.mjs && node scripts/test-album.mjs && node scripts/test-compare.mjs && node scripts/test-team.mjs && node scripts/test-recovery.mjs && node scripts/test-lab.mjs && npm run test:detail",
+    "test:ui": "npm test && node scripts/test-dex.mjs && node scripts/test-navigation.mjs && node scripts/test-evolution.mjs && node scripts/test-album.mjs && npm run test:cards && node scripts/test-compare.mjs && node scripts/test-team.mjs && node scripts/test-recovery.mjs && node scripts/test-lab.mjs && npm run test:detail",
+    "test:cards": "node scripts/test-card-store.mjs && node scripts/test-card-cache.mjs",
     "test:detail": "node scripts/test-detail-layout.mjs",
     "test:lab": "node --import tsx scripts/test-lab-api.mjs",
     "verify": "npm run lint && npm run check && npm run build",

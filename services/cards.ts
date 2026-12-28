@@ -78,7 +78,7 @@ type CrystDetail = CrystCard & {
     retreatCost?: number;
   };
 };
-type CrystPage = { list: (CrystCard & { cardName: string })[]; pageNum?: number };
+type CrystPage = { list: (CrystCard & { cardName: string })[]; pageNum?: number | string };
 async function chinese<T>(action: string, body: object) {
   const json = await request<{ code: number; data: T }>(mik + '/api/v3/card/card-' + action, body);
   if (json?.code !== 200 || !json.data) throw Error('卡库返回异常');
@@ -151,6 +151,15 @@ async function mainland(id: number, page: number): Promise<Page> {
     pageSize: 100,
   });
   if (!Array.isArray(data.list)) throw Error('列表缺失');
+  const total =
+    typeof data.pageNum === 'string' && /^\d+$/.test(data.pageNum) ? Number(data.pageNum) : data.pageNum;
+  if (
+    typeof total !== 'number' ||
+    !Number.isSafeInteger(total) ||
+    total < 0 ||
+    (total === 0 && data.list.length)
+  )
+    throw Error('缺少有效页数');
   const list = data.list
     .filter(
       (c) =>
@@ -161,7 +170,7 @@ async function mainland(id: number, page: number): Promise<Page> {
         matchesName(c.cardName, names[id - 1]),
     )
     .map((c) => csCard(c, c.cardName));
-  return { list: [...new Map(list.map((c) => [c.id, c])).values()], more: Number(data.pageNum) > page };
+  return { list: [...new Map(list.map((c) => [c.id, c])).values()], more: total > page };
 }
 export async function search(id: number, lang: Language, page: number): Promise<Page> {
   if (lang === 'CS') {

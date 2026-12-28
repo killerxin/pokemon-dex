@@ -15,9 +15,9 @@ import type { TeamMember } from '../utils/collections';
 import { abilityDescriptions, profileOf } from '../data/profileLookup';
 import type { Profile } from '../types/records';
 import { Art, TypeChip, tint, Cry } from './PokemonCard';
+import Cards from './PTCGCard';
 const Evolution = lazy(() => import('./Evolution'));
 const Moves = lazy(() => import('./MovesQuery'));
-const Cards = lazy(() => import('./PTCGCard'));
 const tabs = ['基础资料', '进化链', '技能查询', 'PTCG 卡牌'];
 
 type Props = {

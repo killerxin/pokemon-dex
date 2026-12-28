@@ -2296,6 +2296,27 @@ dialog.sheet:focus {
   gap: 20px 15px;
   padding: 4px 0 12px;
 }
+.pending-card {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.4;
+}
+.pending-card :is(.card-name, .card-index) {
+  width: 68%;
+  height: 1lh;
+  background: linear-gradient(var(--soft), var(--soft)) left center / 100% 58% no-repeat;
+}
+.pending-card .card-index {
+  width: 46%;
+}
+.album-error {
+  margin: 0 0 12px;
+  color: var(--muted);
+  font-size: 14px;
+}
+.album-error button {
+  margin-inline-start: 8px;
+}
 .card-cover {
   min-width: 0;
   scroll-margin-top: 80px;

@@ -70,10 +70,13 @@ try {
       await tcDelay;
       return send([card(1, 'TC')]);
     }
-    if (lang === 'EN')
-      return enRequests++ === 0
-        ? send([card(2, 'EN')], false, { fallback: 'TCGdex' })
-        : send([card(3, 'EN')]);
+    if (lang === 'EN') {
+      enRequests++;
+      if (enRequests === 1) return send([card(2, 'EN')], false, { fallback: 'TCGdex' });
+      if (enRequests === 2) return send([], true);
+      if (enRequests === 3) return route.fulfill({ status: 502, json: { error: '取回主库失败' } });
+      return send([card(3, 'EN')]);
+    }
     return send(cards);
   });
   await page.route('**/api/ptcg-detail?*', async (route) => {
@@ -147,6 +150,10 @@ try {
   await button('英文').click();
   await button('重试主卡库').waitFor();
   assert.match(await covers.first().innerText(), /002/);
+  await button('重试主卡库').click();
+  await page.getByText('取回主库失败', { exact: false }).first().waitFor();
+  assert.match(await covers.first().innerText(), /002/);
+  assert.equal(await page.locator('.album-fallback').count(), 1);
   await button('重试主卡库').click();
   await page.locator('.album-fallback').waitFor({ state: 'detached' });
   assert.equal(await covers.count(), 1);

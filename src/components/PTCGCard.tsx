@@ -1,6 +1,8 @@
+import Face from './CardFace';
+import { useAlbum } from '../utils/useAlbum';
 import { memo, useEffect, useState, useLayoutEffect, useMemo, useRef } from 'react';
-import { ExternalLink, ChevronLeft, ChevronRight, Grid2x2, ImageOff, X } from 'lucide-react';
-import { languages, type Language, type Card, type Printing, type Page } from '../types/card';
+import { ExternalLink, ChevronLeft, ChevronRight, Grid2x2, X } from 'lucide-react';
+import { languages, type Language, type Card, type Printing } from '../types/card';
 import type { Pokemon } from '../types/pokemon';
 
 async function get<T>(url: string, signal: AbortSignal): Promise<T> {
@@ -11,97 +13,20 @@ async function get<T>(url: string, signal: AbortSignal): Promise<T> {
   if (!res.ok) throw Error(result.error || '查询失败');
   return result;
 }
-// Hundreds of printings can share one scroll container. Watch only covers
-// whose thumbnails have not been requested yet, and detach when the grid unmounts.
-const observers = new WeakMap<Element, { observer: IntersectionObserver; jobs: Map<Element, () => void> }>();
-function onApproach(el: Element, reveal: () => void) {
-  const root = el.closest('.sheet-body');
-  if (!root) {
-    reveal();
-    return;
-  }
-  let group = observers.get(root);
-  if (!group) {
-    const jobs = new Map<Element, () => void>();
-    const observer = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) if (entry.isIntersecting) jobs.get(entry.target)?.();
-      },
-      { root, rootMargin: '120px 0px' },
-    );
-    group = { observer, jobs };
-    observers.set(root, group);
-  }
-  const { observer, jobs } = group;
-  jobs.set(el, reveal);
-  observer.observe(el);
-  return () => {
-    observer.unobserve(el);
-    jobs.delete(el);
-    if (!jobs.size) {
-      observer.disconnect();
-      observers.delete(root);
-    }
-  };
-}
-function Face({
-  card,
-  small = false,
-  priority = false,
-}: {
-  card: Card;
-  small?: boolean;
-  priority?: boolean;
-}) {
-  const [miss, set] = useState('');
-  const box = useRef<HTMLSpanElement>(null);
-  const [visible, show] = useState(!small || priority || !('IntersectionObserver' in window));
-  useEffect(() => {
-    if (visible || !box.current || !card.image) return;
-    return onApproach(box.current, () => show(true));
-  }, [visible, card.image]);
-  const thumb = card.image?.startsWith('https://tcg.mik.moe/')
-    ? '/api/ptcg-thumb?key=' + encodeURIComponent(card.id)
-    : card.image?.replace('/high.webp', '/low.webp').replace('/s1/960/', '/s1/240/');
-  const url = small && miss !== thumb ? thumb : card.image;
-  return (
-    <span className="face-wrap" ref={box}>
-      {!url || miss === card.image ? (
-        <span className="missing">
-          <ImageOff size={20} />
-          暂无卡图
-        </span>
-      ) : (
-        visible && (
-          <img
-            alt={small ? '' : card.name + ' ' + card.set + ' ' + card.number}
-            decoding="async"
-            width="245"
-            height="337"
-            fetchPriority={priority ? 'high' : 'auto'}
-            src={url}
-            onError={() => set(url)}
-          />
-        )
-      )}
-    </span>
-  );
-}
 function CardViewer({
   id,
   language,
   rows,
-  index,
-  select,
+  initialIndex,
   close,
 }: {
   id: number;
   language: Language;
   rows: Card[];
-  index: number;
-  select: (id: string) => void;
+  initialIndex: number;
   close: () => void;
 }) {
+  const [index, select] = useState(initialIndex);
   const dialog = useRef<HTMLDialogElement>(null);
   const first = index === 0,
     last = index === rows.length - 1;
@@ -123,8 +48,7 @@ function CardViewer({
       el.focus({ preventScroll: true });
   }, [index]);
   const step = (delta: number) => {
-    const next = rows[index + delta];
-    if (next) select(next.id);
+    if (rows[index + delta]) select(index + delta);
   };
   return (
     <dialog
@@ -201,10 +125,10 @@ function Print({ id, language, card }: { id: number; language: Language; card: C
       <div className="face">
         {front.image ? (
           <a href={front.image} target="_blank" rel="noreferrer" aria-label="放大卡图">
-            <Face card={front} priority />
+            <Face id={id} language={language} card={front} priority />
           </a>
         ) : (
-          <Face card={front} />
+          <Face id={id} language={language} card={front} />
         )}
       </div>
       <section>
@@ -280,7 +204,17 @@ function searchText(c: Card) {
       .join('\n'),
   );
 }
-const CardGrid = memo(function CardGrid({ rows, select }: { rows: Card[]; select: (key: string) => void }) {
+const CardGrid = memo(function CardGrid({
+  id,
+  language,
+  rows,
+  select,
+}: {
+  id: number;
+  language: Language;
+  rows: Card[];
+  select: (choice: { rows: Card[]; index: number }) => void;
+}) {
   return (
     <div className="card-grid">
       {rows.map((card, i) => {
@@ -293,10 +227,10 @@ const CardGrid = memo(function CardGrid({ rows, select }: { rows: Card[]; select
             title={[card.name, card.setName, card.set, card.printedNumber || number, card.rarity]
               .filter(Boolean)
               .join(' · ')}
-            onClick={() => select(card.id)}
+            onClick={() => select({ rows, index: i })}
             aria-haspopup="dialog"
           >
-            <Face card={card} small priority={i < 3} />
+            <Face id={id} language={language} card={card} small priority={i < 3} />
             <span className="card-name">{card.name}</span>
             <span className="card-index">
               {card.set} · {number}
@@ -320,45 +254,10 @@ function Cards({
   changeLanguage: (language: Language) => void;
 }) {
   const [order, sort] = useState<Order>('default');
-  const [fallback, setFallback] = useState<Page['fallback']>();
-  const [cards, update] = useState<Card[]>([]),
-    [selected, select] = useState('');
-  const [page, next] = useState(1),
-    [more, show] = useState(false),
-    [busy, load] = useState(true);
-  const [error, fail] = useState(''),
-    [retry, refresh] = useState(0),
-    [query, search] = useState('');
-  useEffect(() => {
-    const ctrl = new AbortController();
-    load(true);
-    fail('');
-    get<Page>(
-      '/api/ptcg-search?v=3&' + new URLSearchParams({ id: String(id), region: language, page: String(page) }),
-      ctrl.signal,
-    )
-      .then((d) => {
-        if (ctrl.signal.aborted) return;
-        if (!Array.isArray(d.list) || typeof d.more !== 'boolean') throw Error('卡库未返回有效目录。');
-        if (page === 1) setFallback(d.fallback);
-        update((prev) => {
-          const unique = new Map((page === 1 ? [] : prev).map((c) => [c.id, c]));
-          for (const c of d.list) if (!unique.has(c.id)) unique.set(c.id, c);
-          return [...unique.values()];
-        });
-        // Load only the index in the background. Covers still load on demand.
-        show(d.more);
-        if (d.more) next(page + 1);
-        else load(false);
-      })
-      .catch((e) => {
-        if (!ctrl.signal.aborted) {
-          fail(e.message);
-          load(false);
-        }
-      });
-    return () => ctrl.abort();
-  }, [id, language, page, retry]);
+  const { cards, fallback, busy, more, error, retry } = useAlbum(id, language);
+  // Keep the open print and its navigation order stable during background refreshes.
+  const [selected, select] = useState<{ rows: Card[]; index: number } | null>(null);
+  const [query, search] = useState('');
   const keywords = useMemo(() => cards.map(searchText), [cards]);
   const rows = useMemo(() => {
     const q = normalize(query);
@@ -372,7 +271,6 @@ function Cards({
     );
     return matches;
   }, [query, cards, order, keywords]);
-  const index = selected ? rows.findIndex((c) => c.id === selected) : -1;
   const toolbar = useRef<HTMLDivElement>(null);
   const top = () => {
     const sheet = toolbar.current?.closest('.sheet-body');
@@ -420,27 +318,36 @@ function Cards({
             <option value="rarity">按稀有度</option>
           </select>
           <span aria-live="polite">
-            {busy && !cards.length ? '查询中' : rows.length + (more ? ' +' : '') + ' 张'}
+            {busy && !cards.length ? '查询中' : rows.length + (more || fallback ? ' +' : '') + ' 张'}
           </span>
         </div>
       </div>
       {fallback && (
         <p className="album-fallback" role="status">
           已切换至备用卡库 {fallback}，收录可能不完整。
-          <button className="link" disabled={busy} onClick={() => refresh(retry + 1)}>
+          <button className="link" disabled={busy} onClick={retry}>
             重试主卡库
           </button>
         </p>
       )}
-      {rows.length > 0 && <CardGrid rows={rows} select={select} />}
-      {index >= 0 && (
+      {error && (
+        <p role="alert" className="album-error">
+          {error} {cards.length > 0 && '已保留上次加载的卡牌。'}
+          {!fallback && (
+            <button className="link" onClick={retry}>
+              重试
+            </button>
+          )}
+        </p>
+      )}
+      {rows.length > 0 && <CardGrid id={id} language={language} rows={rows} select={select} />}
+      {selected && (
         <CardViewer
           id={id}
           language={language}
-          rows={rows}
-          index={index}
-          select={select}
-          close={() => select('')}
+          rows={selected.rows}
+          initialIndex={selected.index}
+          close={() => select(null)}
         />
       )}
       {!busy && !error && !rows.length && (
@@ -448,26 +355,22 @@ function Cards({
           {cards.length ? '没有符合筛选条件的卡牌。' : '该卡库当前未返回可核验的记录。'}
         </p>
       )}
-      {busy ? (
-        cards.length ? (
+      {busy &&
+        (cards.length ? (
           <p className="album-status" role="status">
-            正在加载更多卡牌…
+            {more ? '正在加载更多卡牌…' : '正在更新卡册…'}
           </p>
         ) : (
           <div className="card-grid pending-grid" role="status" aria-label="正在查询卡库">
             {Array.from({ length: 12 }, (_, i) => (
-              <span className="face-wrap" key={i} />
+              <span className="pending-card" key={i} aria-hidden="true">
+                <span className="face-wrap" />
+                <span className="card-name" />
+                <span className="card-index" />
+              </span>
             ))}
           </div>
-        )
-      ) : error ? (
-        <p role="alert">
-          {error}{' '}
-          <button className="link" onClick={() => refresh(retry + 1)}>
-            重试
-          </button>
-        </p>
-      ) : null}
+        ))}
       <small className="album-status">
         按物种收录各形态的实体卡，保留卡面原文。
         {(fallback === 'CardCorpus' || (!fallback && language !== 'CS')) && (

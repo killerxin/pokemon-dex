@@ -1,4 +1,4 @@
-# 添の宝可梦图鉴 1.6.4
+# 添の宝可梦图鉴 1.6.5
 
 在 GitHub [master 的 da69014](https://github.com/killerxin/pokemon-dex/commit/da69014cdaa2dc74939afb7be695cc093b4c3522) 上迭代。该提交和 gh-pages 与对照的 [Vercel 页面](https://pokemon-dex-sandy.vercel.app/) 内容不同。叫声猜猜、像素显示和第十世代资料在此工作副本中重新实现。
 
@@ -34,6 +34,14 @@ npm start
 - 收藏、队伍、外观、原创记录、答题纪录和打卡保存在当前浏览器的本地存储中。换域名、设备或浏览器时不会自动同步。原版与此版使用相同的队伍和打卡键名。
 - 实验室的本地查询支持名称、全国编号、已收录的形态和本机原创记录。AI 问答异常时尝试显示本地资料。AI 问答、原创和融合需要服务端 GEMINI_API_KEY。融合只提交所需资料，已保存的图片留在浏览器。请勿将密钥写入前端或提交到 Git。启用付费模型前应自行配置访问控制和用量上限。
 
+## 卡册缓存
+
+同一浏览器和站点会优先读取看过的卡册。目录按接口版本、宝可梦、语言和页序隔离。5 分钟内复用已完成的目录，之后再次进入时先显示旧内容、后台更新。简中分页中断可重试。刷新失败或只有备用数据时，保留已有主库记录。
+
+- IndexedDB 最多保存 40 份目录（合计 6 MiB，最长 24 小时）和 120 张缩略图（合计 12 MiB，单张不超过 256 KiB）。按最近使用时间淘汰，容量按内容计算。
+- 首排优先，后续按滚动位置加载。仅保存允许缓存的已浏览区域小图，简中最多 24 小时，其他来源最多 7 天。大图按需打开，备用目录不持久化。
+- 浏览器可能自行清理缓存。存储不可用时继续联网查看。首次进入、未保存的卡图和卡面文字需要网络。此功能不提供整站离线访问。
+
 ## 数据与边界
 
 - 进化链按起始与目标形态配对。游戏版本间存在差异，图中合并部分条件，纯外观差异可能共用同一条路径。特殊形态视图按独立立绘统计，普通极巨化通过形态菜单单独筛选。
@@ -64,6 +72,8 @@ node scripts/test-navigation.mjs
 npm run test:detail
 node scripts/test-recovery.mjs
 node scripts/test-album.mjs
+npm run test:cards
+node scripts/measure-album.mjs
 node scripts/test-compare.mjs
 node scripts/test-team.mjs
 node scripts/test-lab.mjs
@@ -77,3 +87,5 @@ node scripts/test-lab.mjs
 ## 版本记录
 
 从 v1.3.0 起，本地 Git 使用与版本号对应的提交和带注释的标签。更新时一并维护 package.json、package-lock.json、src/data/version.ts、README.md 和 CHANGELOG.md。运行 `npm run lint`、`npm run check`、`npm run build` 及相关界面测试后建立版本标签。使用 `git log --oneline --decorate` 查看本地记录。源码包由对应标签导出，不包含缓存、密钥、依赖或测试截图。
+
+卡册测试使用独立浏览器上下文与模拟响应。运行 `node scripts/test-card-cache.mjs --webkit` 和 `node scripts/test-card-store.mjs --webkit` 可复核 WebKit。测速脚本支持同样的参数，固定目录延迟 700 毫秒、缩略图延迟 350 毫秒，输出三轮从点击到列表和卡图就绪的中位数，不能代表真实外网速度。

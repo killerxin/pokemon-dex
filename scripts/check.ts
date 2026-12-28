@@ -290,6 +290,7 @@ try {
     Response.json({
       code: 200,
       data: {
+        pageNum: 1,
         list: [
           print,
           print,
@@ -424,6 +425,15 @@ try {
   assert.equal(unavailable.image, ja.list[0].image);
   assert.equal((await detail(25, 'JA', ja.list[0].id)).hp, 60);
   await assert.rejects(detail(25, 'JA', 'cc:red:112'));
+  // A malformed total must never turn an interrupted traversal into a complete snapshot.
+  for (const pageNum of [undefined, null, '', -1, 2.5, 'x', [3]]) {
+    globalThis.fetch = async () => Response.json({ code: 200, data: { list: [], pageNum } });
+    await assert.rejects(search(25, 'CS', 2), /页数/);
+  }
+  globalThis.fetch = async () => Response.json({ code: 200, data: { list: [], pageNum: '3' } });
+  assert.equal((await search(25, 'CS', 2)).more, true);
+  globalThis.fetch = async () => Response.json({ code: 200, data: { list: [], pageNum: 0 } });
+  assert.deepEqual(await search(25, 'CS', 1), { list: [], more: false });
   let csIndexCalls = 0;
   globalThis.fetch = async (u) => {
     const url = String(u);
